@@ -9,7 +9,6 @@ export declare class SchoolsController {
         schoolCode: string;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
         status: import(".prisma/master-client/client").$Enums.SchoolStatus;
-        tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
         admin: {
             firstName: string;
             lastName: string;
@@ -25,10 +24,14 @@ export declare class SchoolsController {
         } | null;
     }>;
     findAll(): Promise<{
-        id: string;
         name: string;
-        slug: string;
+        id: string;
+        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        dbName: string | null;
         schoolCode: string;
+        slug: string;
         emailPrefix: string;
         country: string;
         city: string;
@@ -36,16 +39,12 @@ export declare class SchoolsController {
         phone: string;
         website: string | null;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
         tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
-        dbName: string | null;
         schemaName: string;
         adminFirstName: string;
         adminLastName: string;
         adminEmail: string;
         adminPhone: string;
-        createdAt: Date;
-        updatedAt: Date;
     }[]>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;
@@ -67,7 +66,6 @@ export declare class SchoolsController {
         schoolCode: string;
         status: import(".prisma/master-client/client").$Enums.SchoolStatus;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
         admin: {
             firstName: string;
             lastName: string;

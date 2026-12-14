@@ -24,7 +24,6 @@ import { AiModule } from './modules/ai/ai.module';
 import { HealthModule } from './modules/health/health.module';
 
 import { DatabaseModule } from './database/database.module';
-import { MasterPrismaService } from './database/master-prisma/master-prisma.service';
 
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
@@ -68,7 +67,6 @@ import { SuperAdminModule } from './modules/super-admin/superadmin.module';
 
   providers: [
     AppService,
-    MasterPrismaService,
 
     {
       provide: APP_GUARD,

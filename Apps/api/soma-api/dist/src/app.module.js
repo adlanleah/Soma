@@ -30,7 +30,6 @@ const flags_module_1 = require("./modules/flags/flags.module");
 const ai_module_1 = require("./modules/ai/ai.module");
 const health_module_1 = require("./modules/health/health.module");
 const database_module_1 = require("./database/database.module");
-const master_prisma_service_1 = require("./database/master-prisma/master-prisma.service");
 const jwt_auth_guard_1 = require("./common/guards/jwt-auth.guard");
 const roles_guard_1 = require("./common/guards/roles.guard");
 const superadmin_module_1 = require("./modules/super-admin/superadmin.module");
@@ -71,7 +70,6 @@ exports.AppModule = AppModule = __decorate([
         controllers: [app_controller_1.AppController],
         providers: [
             app_service_1.AppService,
-            master_prisma_service_1.MasterPrismaService,
             {
                 provide: core_1.APP_GUARD,
                 useClass: throttler_1.ThrottlerGuard,

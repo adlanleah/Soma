@@ -1,15 +1,14 @@
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from app.core.config import settings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-def split_text(text: str) -> list[str]:
-    """
-    Splits raw document text into overlapping semantic chunks
-    suitable for embedding and retrieval.
-    """
+def split_text(
+    text: str,
+    chunk_size: int = 1000,
+    chunk_overlap: int = 200
+) -> list[str]:
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=settings.chunk_size,
-        chunk_overlap=settings.chunk_overlap,
-        separators=["\n\n", "\n", ". ", " ", ""],
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
     )
+
     return splitter.split_text(text)

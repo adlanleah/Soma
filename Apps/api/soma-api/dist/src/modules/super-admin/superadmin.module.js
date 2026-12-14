@@ -8,7 +8,6 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SuperAdminModule = void 0;
 const common_1 = require("@nestjs/common");
-const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
 const superadmin_service_1 = require("./superadmin.service");
 const superadmin_controller_1 = require("./superadmin.controller");
 let SuperAdminModule = class SuperAdminModule {
@@ -17,7 +16,7 @@ exports.SuperAdminModule = SuperAdminModule;
 exports.SuperAdminModule = SuperAdminModule = __decorate([
     (0, common_1.Module)({
         controllers: [superadmin_controller_1.SuperAdminController],
-        providers: [superadmin_service_1.SuperAdminService, master_prisma_service_1.MasterPrismaService],
+        providers: [superadmin_service_1.SuperAdminService],
     })
 ], SuperAdminModule);
 //# sourceMappingURL=superadmin.module.js.map

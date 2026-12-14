@@ -22,7 +22,6 @@ export declare class SchoolsService {
         schoolCode: string;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
         status: import(".prisma/master-client/client").$Enums.SchoolStatus;
-        tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
         admin: {
             firstName: string;
             lastName: string;
@@ -43,7 +42,6 @@ export declare class SchoolsService {
         schoolCode: string;
         status: import(".prisma/master-client/client").$Enums.SchoolStatus;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
         admin: {
             firstName: string;
             lastName: string;
@@ -59,10 +57,14 @@ export declare class SchoolsService {
         } | null;
     }>;
     findAll(): Promise<{
-        id: string;
         name: string;
-        slug: string;
+        id: string;
+        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        dbName: string | null;
         schoolCode: string;
+        slug: string;
         emailPrefix: string;
         country: string;
         city: string;
@@ -70,22 +72,22 @@ export declare class SchoolsService {
         phone: string;
         website: string | null;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
         tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
-        dbName: string | null;
         schemaName: string;
         adminFirstName: string;
         adminLastName: string;
         adminEmail: string;
         adminPhone: string;
-        createdAt: Date;
-        updatedAt: Date;
     }[]>;
     findByCode(schoolCode: string): Promise<{
-        id: string;
         name: string;
-        slug: string;
+        id: string;
+        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        dbName: string | null;
         schoolCode: string;
+        slug: string;
         emailPrefix: string;
         country: string;
         city: string;
@@ -93,16 +95,12 @@ export declare class SchoolsService {
         phone: string;
         website: string | null;
         plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
         tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
-        dbName: string | null;
         schemaName: string;
         adminFirstName: string;
         adminLastName: string;
         adminEmail: string;
         adminPhone: string;
-        createdAt: Date;
-        updatedAt: Date;
     } | null>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;

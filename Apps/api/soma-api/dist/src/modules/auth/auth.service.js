@@ -61,7 +61,7 @@ let AuthService = class AuthService {
         const school = await this.masterPrisma.school.findUnique({
             where: { schoolCode: dto.schoolCode },
         });
-        if (!school || school.status !== 'ACTIVE') {
+        if (!school || school.status !== 'ACTIVE' || !school.dbName) {
             throw new common_1.UnauthorizedException('Invalid school code or school is not active');
         }
         const tenantClient = this.tenantConnection.getClient({
@@ -87,9 +87,7 @@ let AuthService = class AuthService {
             role: user.role,
             adminLevel: user.adminProfile?.adminLevel,
             schoolCode: school.schoolCode,
-            schemaName: school.schemaName,
             dbName: school.dbName,
-            tenancyMode: school.tenancyMode,
         };
         const accessToken = this.jwtService.sign(payload, {
             expiresIn: '15m',
@@ -119,31 +117,47 @@ let AuthService = class AuthService {
             const superAdmin = await this.masterPrisma.superAdmin.findUnique({
                 where: { id: payload.sub },
             });
-            if (!superAdmin || superAdmin.status !== 'ACTIVE') {
+            if (!superAdmin ||
+                superAdmin.status !== 'ACTIVE' ||
+                superAdmin.email !== payload.email) {
                 throw new common_1.UnauthorizedException('User no longer valid');
             }
             return payload;
         }
-        if (!payload.dbName) {
+        if (!payload.schoolCode) {
             throw new common_1.UnauthorizedException('Invalid token payload');
         }
+        const school = await this.masterPrisma.school.findUnique({
+            where: { schoolCode: payload.schoolCode },
+        });
+        if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+            throw new common_1.UnauthorizedException('School no longer valid');
+        }
         const tenantClient = this.tenantConnection.getClient({
-            dbName: payload.dbName,
+            dbName: school.dbName,
         });
         const user = await tenantClient.user.findUnique({
             where: { id: payload.sub },
+            include: { adminProfile: true },
         });
-        if (!user || user.status !== 'active') {
+        if (!user ||
+            user.status !== 'active' ||
+            user.email !== payload.email ||
+            user.role !== payload.role ||
+            user.adminProfile?.adminLevel !== payload.adminLevel) {
             throw new common_1.UnauthorizedException('User no longer valid');
         }
-        return payload;
+        return {
+            ...payload,
+            dbName: school.dbName,
+        };
     }
     async getProfile(payload) {
         if (payload.role === 'SUPER_ADMIN') {
             const sa = await this.masterPrisma.superAdmin.findUnique({
                 where: { id: payload.sub },
             });
-            if (!sa || sa.status !== 'ACTIVE') {
+            if (!sa || sa.status !== 'ACTIVE' || sa.email !== payload.email) {
                 throw new common_1.UnauthorizedException('User no longer valid');
             }
             const [firstName, ...rest] = sa.name.split(' ');
@@ -159,6 +173,9 @@ let AuthService = class AuthService {
                 school: null,
             };
         }
+        if (!payload.schoolCode) {
+            throw new common_1.UnauthorizedException('Invalid token payload');
+        }
         const school = await this.masterPrisma.school.findUnique({
             where: { schoolCode: payload.schoolCode },
         });
@@ -172,7 +189,11 @@ let AuthService = class AuthService {
             where: { id: payload.sub },
             include: { adminProfile: true },
         });
-        if (!user || user.status !== 'active') {
+        if (!user ||
+            user.status !== 'active' ||
+            user.email !== payload.email ||
+            user.role !== payload.role ||
+            user.adminProfile?.adminLevel !== payload.adminLevel) {
             throw new common_1.UnauthorizedException('User no longer valid');
         }
         return {
@@ -208,9 +229,7 @@ let AuthService = class AuthService {
             email: superAdmin.email,
             role: 'SUPER_ADMIN',
             schoolCode: '',
-            schemaName: '',
             dbName: null,
-            tenancyMode: 'DATABASE',
         };
         const accessToken = this.jwtService.sign(payload, {
             expiresIn: '15m',

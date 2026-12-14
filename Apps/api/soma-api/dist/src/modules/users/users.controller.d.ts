@@ -34,7 +34,7 @@ export declare class UsersController {
         linkedStudent: {
             id: string;
             name: string;
-            studentCode: string | undefined;
+            studentCode: string;
         };
     }>;
     findAll(admin: jwtPayload.JwtPayload): Promise<{
@@ -46,16 +46,10 @@ export declare class UsersController {
         status: string;
         createdAt: Date;
         adminProfile: {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            userId: string;
             adminLevel: import(".prisma/tenant-client/client").$Enums.AdminLevel;
             title: string | null;
         } | null;
         studentProfile: {
-            id: string;
-            userId: string;
             grade: string;
             ageGroup: string;
             studentCode: string;
@@ -63,7 +57,6 @@ export declare class UsersController {
         } | null;
         teacherProfile: {
             id: string;
-            userId: string;
         } | null;
     }[]>;
     bulkImport(admin: jwtPayload.JwtPayload, dto: BulkImportDto): Promise<{

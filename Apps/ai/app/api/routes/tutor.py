@@ -3,7 +3,7 @@ from app.core.ollama_client import get_llm
 from app.services.rag_service import retrieve_context
 from app.services.safety_service import check_safety
 from app.prompts.tutor_prompts import build_tutor_system_prompt
-from app.models.tutor import TutorQueryRequest, TutorQueryResponse
+from app.schemas.tutor import TutorQueryRequest, TutorQueryResponse
 
 router = APIRouter()
 

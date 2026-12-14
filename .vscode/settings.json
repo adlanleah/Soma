@@ -14,6 +14,7 @@
         "mypy",
         "navbars",
         "nomic",
+        "numpy",
         "Oakwood",
         "pids",
         "pycache",

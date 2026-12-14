@@ -366,7 +366,6 @@ export class SchoolsService {
         schoolCode: activated.schoolCode,
         plan: activated.plan,
         status: activated.status,
-        tenancyMode: activated.tenancyMode,
 
         admin: {
           firstName: activated.adminFirstName,
@@ -466,7 +465,6 @@ export class SchoolsService {
         schoolCode: activated.schoolCode,
         status: activated.status,
         plan: activated.plan,
-        tenancyMode: activated.tenancyMode,
 
         admin: {
           firstName: activated.adminFirstName,
@@ -541,14 +539,15 @@ export class SchoolsService {
       },
     });
 
-    const provisionedSchools = schools.filter((school) =>
-      Boolean(school.dbName),
+    const provisionedSchools = schools.filter(
+      (school): school is typeof school & { dbName: string } =>
+        typeof school.dbName === 'string' && school.dbName.trim().length > 0,
     );
 
     const results = await Promise.allSettled(
       provisionedSchools.map(async (school) => {
         const tenant = this.tenantConnection.getClient({
-          dbName: school.dbName!,
+          dbName: school.dbName,
         });
 
         const [students, teachers, parents, admins] = await Promise.all([

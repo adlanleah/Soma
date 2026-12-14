@@ -8,10 +8,16 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DatabaseModule = void 0;
 const common_1 = require("@nestjs/common");
+const master_prisma_service_1 = require("./master-prisma/master-prisma.service");
+const tenant_connection_service_1 = require("./tenant-connection/tenant-connection.service");
 let DatabaseModule = class DatabaseModule {
 };
 exports.DatabaseModule = DatabaseModule;
 exports.DatabaseModule = DatabaseModule = __decorate([
-    (0, common_1.Module)({})
+    (0, common_1.Global)(),
+    (0, common_1.Module)({
+        providers: [master_prisma_service_1.MasterPrismaService, tenant_connection_service_1.TenantConnectionService],
+        exports: [master_prisma_service_1.MasterPrismaService, tenant_connection_service_1.TenantConnectionService],
+    })
 ], DatabaseModule);
 //# sourceMappingURL=database.module.js.map

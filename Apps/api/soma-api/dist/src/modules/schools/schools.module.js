@@ -11,20 +11,13 @@ const common_1 = require("@nestjs/common");
 const schools_service_1 = require("./schools.service");
 const schools_controller_1 = require("./schools.controller");
 const school_provisioner_service_1 = require("./school-provisioner/school-provisioner.service");
-const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
-const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
 let SchoolsModule = class SchoolsModule {
 };
 exports.SchoolsModule = SchoolsModule;
 exports.SchoolsModule = SchoolsModule = __decorate([
     (0, common_1.Module)({
         controllers: [schools_controller_1.SchoolsController],
-        providers: [
-            schools_service_1.SchoolsService,
-            school_provisioner_service_1.SchoolProvisionerService,
-            master_prisma_service_1.MasterPrismaService,
-            tenant_connection_service_1.TenantConnectionService,
-        ],
+        providers: [schools_service_1.SchoolsService, school_provisioner_service_1.SchoolProvisionerService],
     })
 ], SchoolsModule);
 //# sourceMappingURL=schools.module.js.map

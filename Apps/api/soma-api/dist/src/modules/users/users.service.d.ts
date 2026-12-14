@@ -39,7 +39,7 @@ export declare class UsersService {
         linkedStudent: {
             id: string;
             name: string;
-            studentCode: string | undefined;
+            studentCode: string;
         };
     }>;
     bulkImport(admin: JwtPayload, dto: BulkImportDto): Promise<{
@@ -62,16 +62,10 @@ export declare class UsersService {
         status: string;
         createdAt: Date;
         adminProfile: {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            userId: string;
             adminLevel: import(".prisma/tenant-client/client").$Enums.AdminLevel;
             title: string | null;
         } | null;
         studentProfile: {
-            id: string;
-            userId: string;
             grade: string;
             ageGroup: string;
             studentCode: string;
@@ -79,7 +73,6 @@ export declare class UsersService {
         } | null;
         teacherProfile: {
             id: string;
-            userId: string;
         } | null;
     }[]>;
 }

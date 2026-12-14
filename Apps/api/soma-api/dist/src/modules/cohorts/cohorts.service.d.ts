@@ -1,9 +1,12 @@
+import { MasterPrismaService } from '../../database/master-prisma/master-prisma.service';
 import { TenantConnectionService } from '../../database/tenant-connection/tenant-connection.service';
 import { JwtPayload } from '../../common/interfaces/jwt-payload';
 import { CreateCohortDto } from './dto/create-cohort.dto';
 export declare class CohortsService {
+    private masterPrisma;
     private tenantConnection;
-    constructor(tenantConnection: TenantConnectionService);
+    constructor(masterPrisma: MasterPrismaService, tenantConnection: TenantConnectionService);
+    private getTenantClient;
     create(admin: JwtPayload, dto: CreateCohortDto): Promise<{
         name: string;
         id: string;

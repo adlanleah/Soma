@@ -10,14 +10,13 @@ exports.CohortsModule = void 0;
 const common_1 = require("@nestjs/common");
 const cohorts_service_1 = require("./cohorts.service");
 const cohorts_controller_1 = require("./cohorts.controller");
-const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
 let CohortsModule = class CohortsModule {
 };
 exports.CohortsModule = CohortsModule;
 exports.CohortsModule = CohortsModule = __decorate([
     (0, common_1.Module)({
         controllers: [cohorts_controller_1.CohortsController],
-        providers: [cohorts_service_1.CohortsService, tenant_connection_service_1.TenantConnectionService],
+        providers: [cohorts_service_1.CohortsService],
     })
 ], CohortsModule);
 //# sourceMappingURL=cohorts.module.js.map

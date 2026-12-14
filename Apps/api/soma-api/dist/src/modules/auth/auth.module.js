@@ -13,9 +13,7 @@ const passport_1 = require("@nestjs/passport");
 const config_1 = require("@nestjs/config");
 const auth_controller_1 = require("./auth.controller");
 const auth_service_1 = require("./auth.service");
-const jwt_strategy_1 = require("../../modules/auth/strategies/jwt.strategy/jwt.strategy");
-const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
-const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
+const jwt_strategy_1 = require("./strategies/jwt.strategy/jwt.strategy");
 let AuthModule = class AuthModule {
 };
 exports.AuthModule = AuthModule;
@@ -36,12 +34,7 @@ exports.AuthModule = AuthModule = __decorate([
             }),
         ],
         controllers: [auth_controller_1.AuthController],
-        providers: [
-            auth_service_1.AuthService,
-            jwt_strategy_1.JwtStrategy,
-            master_prisma_service_1.MasterPrismaService,
-            tenant_connection_service_1.TenantConnectionService,
-        ],
+        providers: [auth_service_1.AuthService, jwt_strategy_1.JwtStrategy],
         exports: [auth_service_1.AuthService],
     })
 ], AuthModule);

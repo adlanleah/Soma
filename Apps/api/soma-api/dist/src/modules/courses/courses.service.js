@@ -11,22 +11,44 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CoursesService = void 0;
 const common_1 = require("@nestjs/common");
+const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
 const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
 let CoursesService = class CoursesService {
+    masterPrisma;
     tenantConnection;
-    constructor(tenantConnection) {
+    constructor(masterPrisma, tenantConnection) {
+        this.masterPrisma = masterPrisma;
         this.tenantConnection = tenantConnection;
     }
-    async create(admin, dto) {
-        const tenantClient = this.tenantConnection.getClient({
-            dbName: admin.dbName,
+    async getTenantClient(schoolCode) {
+        if (!schoolCode) {
+            throw new common_1.BadRequestException('School context is missing');
+        }
+        const school = await this.masterPrisma.school.findUnique({
+            where: { schoolCode },
         });
+        if (!school) {
+            throw new common_1.NotFoundException('School not found');
+        }
+        if (school.status !== 'ACTIVE') {
+            throw new common_1.BadRequestException('This school is not active');
+        }
+        if (!school.dbName) {
+            throw new common_1.BadRequestException('This school has no configured tenant database');
+        }
+        return this.tenantConnection.getClient({
+            dbName: school.dbName,
+        });
+    }
+    async create(admin, dto) {
+        const tenantClient = await this.getTenantClient(admin.schoolCode);
         if (dto.cohortId) {
             const cohort = await tenantClient.cohort.findUnique({
                 where: { id: dto.cohortId },
             });
-            if (!cohort)
+            if (!cohort) {
                 throw new common_1.NotFoundException('Cohort not found');
+            }
         }
         return tenantClient.course.create({
             data: {
@@ -37,18 +59,21 @@ let CoursesService = class CoursesService {
         });
     }
     async findAll(admin) {
-        const tenantClient = this.tenantConnection.getClient({
-            dbName: admin.dbName,
-        });
+        const tenantClient = await this.getTenantClient(admin.schoolCode);
         return tenantClient.course.findMany({
-            include: { cohort: true },
-            orderBy: { name: 'asc' },
+            include: {
+                cohort: true,
+            },
+            orderBy: {
+                name: 'asc',
+            },
         });
     }
 };
 exports.CoursesService = CoursesService;
 exports.CoursesService = CoursesService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [tenant_connection_service_1.TenantConnectionService])
+    __metadata("design:paramtypes", [master_prisma_service_1.MasterPrismaService,
+        tenant_connection_service_1.TenantConnectionService])
 ], CoursesService);
 //# sourceMappingURL=courses.service.js.map

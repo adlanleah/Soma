@@ -1,7 +1,7 @@
 import json
 from app.core.ollama_client import get_llm
 from app.prompts.safety_prompts import SAFETY_CHECK_PROMPT
-from app.models.safety import SafetyCheckResult
+from app.schemas.safety import SafetyCheckResult
 
 
 def check_safety(question: str, answer: str) -> SafetyCheckResult:

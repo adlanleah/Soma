@@ -1,7 +1,7 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from app.services.document_service import extract_text
 from app.services.rag_service import embed_document
-from app.models.document import EmbedDocumentResponse
+from app.schemas.document import EmbedDocumentResponse
 
 router = APIRouter()
 

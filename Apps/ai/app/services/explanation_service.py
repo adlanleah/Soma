@@ -1,7 +1,7 @@
 from app.core.ollama_client import get_llm
 from app.services.rag_service import retrieve_context
 from app.prompts.explanation_prompts import build_explanation_prompt
-from app.models.quiz import GenerateExplanationRequest, GenerateExplanationResponse
+from app.schemas.quiz import GenerateExplanationRequest, GenerateExplanationResponse
 
 
 def generate_explanation(req: GenerateExplanationRequest) -> GenerateExplanationResponse:

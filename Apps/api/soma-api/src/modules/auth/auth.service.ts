@@ -23,7 +23,7 @@ export class AuthService {
       where: { schoolCode: dto.schoolCode },
     });
 
-    if (!school || school.status !== 'ACTIVE') {
+    if (!school || school.status !== 'ACTIVE' || !school.dbName) {
       throw new UnauthorizedException(
         'Invalid school code or school is not active',
       );
@@ -31,7 +31,7 @@ export class AuthService {
 
     // 2. Connect to that school's tenant schema/database
     const tenantClient = this.tenantConnection.getClient({
-      dbName: school.dbName!,
+      dbName: school.dbName,
     });
 
     // 3. Find the user inside that tenant
@@ -63,9 +63,7 @@ export class AuthService {
       role: user.role,
       adminLevel: user.adminProfile?.adminLevel,
       schoolCode: school.schoolCode,
-      schemaName: school.schemaName,
       dbName: school.dbName,
-      tenancyMode: school.tenancyMode,
     };
 
     const accessToken = this.jwtService.sign(payload, {
@@ -95,48 +93,71 @@ export class AuthService {
   }
 
   async validateUserFromPayload(payload: JwtPayload) {
-    // Super admins live in the master DB
+    // Super admins are authenticated against the master database.
     if (payload.role === 'SUPER_ADMIN') {
       const superAdmin = await this.masterPrisma.superAdmin.findUnique({
         where: { id: payload.sub },
       });
 
-      // Reject deleted or deactivated super admins
-      if (!superAdmin || superAdmin.status !== 'ACTIVE') {
+      if (
+        !superAdmin ||
+        superAdmin.status !== 'ACTIVE' ||
+        superAdmin.email !== payload.email
+      ) {
         throw new UnauthorizedException('User no longer valid');
       }
 
       return payload;
     }
 
-    // School users must have tenant information
-    if (!payload.dbName) {
+    // Resolve the school's current database from the master database.
+    if (!payload.schoolCode) {
       throw new UnauthorizedException('Invalid token payload');
     }
 
+    const school = await this.masterPrisma.school.findUnique({
+      where: { schoolCode: payload.schoolCode },
+    });
+
+    // Reject suspended, inactive, deleted, or incompletely configured schools.
+    if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+      throw new UnauthorizedException('School no longer valid');
+    }
+
+    // Always use the current database name from the master record.
     const tenantClient = this.tenantConnection.getClient({
-      dbName: payload.dbName,
+      dbName: school.dbName,
     });
 
     const user = await tenantClient.user.findUnique({
       where: { id: payload.sub },
+      include: { adminProfile: true },
     });
 
-    if (!user || user.status !== 'active') {
+    // Reject deleted, inactive, or changed user accounts.
+    if (
+      !user ||
+      user.status !== 'active' ||
+      user.email !== payload.email ||
+      user.role !== payload.role ||
+      user.adminProfile?.adminLevel !== payload.adminLevel
+    ) {
       throw new UnauthorizedException('User no longer valid');
     }
 
-    return payload;
+    return {
+      ...payload,
+      dbName: school.dbName,
+    };
   }
 
   async getProfile(payload: JwtPayload) {
-    // Super admin profile
     if (payload.role === 'SUPER_ADMIN') {
       const sa = await this.masterPrisma.superAdmin.findUnique({
         where: { id: payload.sub },
       });
 
-      if (!sa || sa.status !== 'ACTIVE') {
+      if (!sa || sa.status !== 'ACTIVE' || sa.email !== payload.email) {
         throw new UnauthorizedException('User no longer valid');
       }
 
@@ -155,7 +176,10 @@ export class AuthService {
       };
     }
 
-    // School user profile
+    if (!payload.schoolCode) {
+      throw new UnauthorizedException('Invalid token payload');
+    }
+
     const school = await this.masterPrisma.school.findUnique({
       where: { schoolCode: payload.schoolCode },
     });
@@ -173,7 +197,13 @@ export class AuthService {
       include: { adminProfile: true },
     });
 
-    if (!user || user.status !== 'active') {
+    if (
+      !user ||
+      user.status !== 'active' ||
+      user.email !== payload.email ||
+      user.role !== payload.role ||
+      user.adminProfile?.adminLevel !== payload.adminLevel
+    ) {
       throw new UnauthorizedException('User no longer valid');
     }
 
@@ -225,9 +255,7 @@ export class AuthService {
       email: superAdmin.email,
       role: 'SUPER_ADMIN',
       schoolCode: '',
-      schemaName: '',
       dbName: null,
-      tenancyMode: 'DATABASE',
     };
 
     // 4. Generate tokens

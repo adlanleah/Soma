@@ -2,7 +2,7 @@ import json
 from app.core.ollama_client import get_llm
 from app.services.rag_service import retrieve_context
 from app.prompts.quiz_prompts import build_quiz_prompt
-from app.models.quiz import GenerateQuizRequest, GenerateQuizResponse, QuizQuestion
+from app.schemas.quiz import GenerateQuizRequest, GenerateQuizResponse, QuizQuestion
 
 
 def generate_quiz(req: GenerateQuizRequest) -> GenerateQuizResponse:

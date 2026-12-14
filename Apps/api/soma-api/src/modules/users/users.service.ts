@@ -27,17 +27,39 @@ export class UsersService {
   ) {}
 
   private async getSchool(schoolCode: string) {
+    if (!schoolCode) {
+      throw new BadRequestException('School context is missing');
+    }
+
     const school = await this.masterPrisma.school.findUnique({
       where: { schoolCode },
     });
-    if (!school) throw new NotFoundException('School not found');
-    return school;
+
+    if (!school) {
+      throw new NotFoundException('School not found');
+    }
+
+    if (school.status !== 'ACTIVE') {
+      throw new BadRequestException('This school is not active');
+    }
+
+    if (!school.dbName) {
+      throw new BadRequestException(
+        'This school has no configured tenant database',
+      );
+    }
+
+    return {
+      ...school,
+      dbName: school.dbName,
+    };
   }
 
   async createTeacher(admin: JwtPayload, dto: CreateTeacherDto) {
     const school = await this.getSchool(admin.schoolCode);
+
     const tenantClient = this.tenantConnection.getClient({
-      dbName: admin.dbName!,
+      dbName: school.dbName,
     });
 
     const email = generateUserEmail(
@@ -45,10 +67,14 @@ export class UsersService {
       dto.lastName,
       school.emailPrefix,
     );
+
     const tempPassword = generateTempPassword();
     const passwordHash = await bcrypt.hash(tempPassword, 10);
 
-    const existing = await tenantClient.user.findUnique({ where: { email } });
+    const existing = await tenantClient.user.findUnique({
+      where: { email },
+    });
+
     if (existing) {
       throw new BadRequestException(
         'A user with this generated email already exists',
@@ -63,9 +89,13 @@ export class UsersService {
         passwordHash,
         role: 'TEACHER',
         status: 'pending',
-        teacherProfile: { create: {} },
+        teacherProfile: {
+          create: {},
+        },
       },
-      include: { teacherProfile: true },
+      include: {
+        teacherProfile: true,
+      },
     });
 
     await this.emailService.sendWelcomeEmail({
@@ -89,20 +119,36 @@ export class UsersService {
 
   async createStudent(admin: JwtPayload, dto: CreateStudentDto) {
     const school = await this.getSchool(admin.schoolCode);
+
     const tenantClient = this.tenantConnection.getClient({
-      dbName: admin.dbName!,
+      dbName: school.dbName,
     });
+
+    // Validate the selected cohort before creating the student.
+    if (dto.classId) {
+      const cohort = await tenantClient.cohort.findUnique({
+        where: { id: dto.classId },
+      });
+
+      if (!cohort) {
+        throw new NotFoundException('Selected cohort not found');
+      }
+    }
 
     const email = generateUserEmail(
       dto.firstName,
       dto.lastName,
       school.emailPrefix,
     );
+
     const tempPassword = generateTempPassword();
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     const studentCode = generateStudentCode(school.emailPrefix);
 
-    const existing = await tenantClient.user.findUnique({ where: { email } });
+    const existing = await tenantClient.user.findUnique({
+      where: { email },
+    });
+
     if (existing) {
       throw new BadRequestException(
         'A user with this generated email already exists',
@@ -126,7 +172,9 @@ export class UsersService {
           },
         },
       },
-      include: { studentProfile: true },
+      include: {
+        studentProfile: true,
+      },
     });
 
     await this.emailService.sendWelcomeEmail({
@@ -151,15 +199,19 @@ export class UsersService {
 
   async createParent(admin: JwtPayload, dto: CreateParentDto) {
     const school = await this.getSchool(admin.schoolCode);
+
     const tenantClient = this.tenantConnection.getClient({
-      dbName: admin.dbName!,
+      dbName: school.dbName,
     });
 
     const student = await tenantClient.user.findUnique({
       where: { id: dto.studentId },
-      include: { studentProfile: true },
+      include: {
+        studentProfile: true,
+      },
     });
-    if (!student || student.role !== 'STUDENT') {
+
+    if (!student || student.role !== 'STUDENT' || !student.studentProfile) {
       throw new BadRequestException('Linked student not found');
     }
 
@@ -168,10 +220,14 @@ export class UsersService {
       dto.lastName,
       school.emailPrefix,
     );
+
     const tempPassword = generateTempPassword();
     const passwordHash = await bcrypt.hash(tempPassword, 10);
 
-    const existing = await tenantClient.user.findUnique({ where: { email } });
+    const existing = await tenantClient.user.findUnique({
+      where: { email },
+    });
+
     if (existing) {
       throw new BadRequestException(
         'A user with this generated email already exists',
@@ -186,9 +242,15 @@ export class UsersService {
         passwordHash,
         role: 'PARENT',
         status: 'pending',
-        parentLinks: { create: { studentId: dto.studentId } },
+        parentLinks: {
+          create: {
+            studentId: dto.studentId,
+          },
+        },
       },
-      include: { parentLinks: true },
+      include: {
+        parentLinks: true,
+      },
     });
 
     await this.emailService.sendWelcomeEmail({
@@ -210,15 +272,16 @@ export class UsersService {
       linkedStudent: {
         id: student.id,
         name: `${student.firstName} ${student.lastName}`,
-        studentCode: student.studentProfile?.studentCode,
+        studentCode: student.studentProfile.studentCode,
       },
     };
   }
 
   async bulkImport(admin: JwtPayload, dto: BulkImportDto) {
     const school = await this.getSchool(admin.schoolCode);
+
     const tenantClient = this.tenantConnection.getClient({
-      dbName: admin.dbName!,
+      dbName: school.dbName,
     });
 
     const results: Array<{
@@ -228,7 +291,8 @@ export class UsersService {
       error?: string;
     }> = [];
 
-    const emailToUserId = new Map<string, string>();
+    // This map must contain students only.
+    const studentEmailToUserId = new Map<string, string>();
 
     for (let i = 0; i < dto.users.length; i++) {
       const row = dto.users[i];
@@ -239,12 +303,14 @@ export class UsersService {
           row.lastName,
           school.emailPrefix,
         );
+
         const tempPassword = generateTempPassword();
         const passwordHash = await bcrypt.hash(tempPassword, 10);
 
         const existing = await tenantClient.user.findUnique({
           where: { email },
         });
+
         if (existing) {
           results.push({
             row: i,
@@ -252,11 +318,13 @@ export class UsersService {
             email,
             error: 'Email already exists',
           });
+
           continue;
         }
 
+        // TEACHER
         if (row.role === 'TEACHER') {
-          const user = await tenantClient.user.create({
+          await tenantClient.user.create({
             data: {
               firstName: row.firstName,
               lastName: row.lastName,
@@ -264,10 +332,12 @@ export class UsersService {
               passwordHash,
               role: 'TEACHER',
               status: 'pending',
-              teacherProfile: { create: {} },
+              teacherProfile: {
+                create: {},
+              },
             },
           });
-          emailToUserId.set(email, user.id);
+
           await this.emailService.sendWelcomeEmail({
             toEmail: email,
             firstName: row.firstName,
@@ -276,10 +346,17 @@ export class UsersService {
             schoolName: school.name,
             schoolCode: school.schoolCode,
           });
-          results.push({ row: i, status: 'created', email });
+
+          results.push({
+            row: i,
+            status: 'created',
+            email,
+          });
+
           continue;
         }
 
+        // STUDENT
         if (row.role === 'STUDENT') {
           if (!row.grade || !row.ageGroup) {
             results.push({
@@ -287,10 +364,12 @@ export class UsersService {
               status: 'failed',
               error: 'grade and ageGroup are required for students',
             });
+
             continue;
           }
 
           const studentCode = generateStudentCode(school.emailPrefix);
+
           const user = await tenantClient.user.create({
             data: {
               firstName: row.firstName,
@@ -308,7 +387,10 @@ export class UsersService {
               },
             },
           });
-          emailToUserId.set(email, user.id);
+
+          // Only students are stored in this lookup map.
+          studentEmailToUserId.set(email.toLowerCase(), user.id);
+
           await this.emailService.sendWelcomeEmail({
             toEmail: email,
             firstName: row.firstName,
@@ -317,10 +399,17 @@ export class UsersService {
             schoolName: school.name,
             schoolCode: school.schoolCode,
           });
-          results.push({ row: i, status: 'created', email });
+
+          results.push({
+            row: i,
+            status: 'created',
+            email,
+          });
+
           continue;
         }
 
+        // PARENT
         if (row.role === 'PARENT') {
           if (!row.linkedStudentEmail) {
             results.push({
@@ -328,20 +417,25 @@ export class UsersService {
               status: 'failed',
               error: 'linkedStudentEmail is required for parents',
             });
+
             continue;
           }
 
-          const studentId = emailToUserId.get(row.linkedStudentEmail);
+          const studentId = studentEmailToUserId.get(
+            row.linkedStudentEmail.trim().toLowerCase(),
+          );
+
           if (!studentId) {
             results.push({
               row: i,
               status: 'failed',
               error: `Student with email ${row.linkedStudentEmail} was not found in this import batch`,
             });
+
             continue;
           }
 
-          const user = await tenantClient.user.create({
+          await tenantClient.user.create({
             data: {
               firstName: row.firstName,
               lastName: row.lastName,
@@ -349,10 +443,14 @@ export class UsersService {
               passwordHash,
               role: 'PARENT',
               status: 'pending',
-              parentLinks: { create: { studentId } },
+              parentLinks: {
+                create: {
+                  studentId,
+                },
+              },
             },
           });
-          emailToUserId.set(email, user.id);
+
           await this.emailService.sendWelcomeEmail({
             toEmail: email,
             firstName: row.firstName,
@@ -361,7 +459,12 @@ export class UsersService {
             schoolName: school.name,
             schoolCode: school.schoolCode,
           });
-          results.push({ row: i, status: 'created', email });
+
+          results.push({
+            row: i,
+            status: 'created',
+            email,
+          });
         }
       } catch (err) {
         results.push({
@@ -372,16 +475,29 @@ export class UsersService {
       }
     }
 
-    const created = results.filter((r) => r.status === 'created').length;
-    const failed = results.filter((r) => r.status === 'failed').length;
+    const created = results.filter(
+      (result) => result.status === 'created',
+    ).length;
 
-    return { total: dto.users.length, created, failed, results };
+    const failed = results.filter(
+      (result) => result.status === 'failed',
+    ).length;
+
+    return {
+      total: dto.users.length,
+      created,
+      failed,
+      results,
+    };
   }
 
   async findAll(admin: JwtPayload) {
+    const school = await this.getSchool(admin.schoolCode);
+
     const tenantClient = this.tenantConnection.getClient({
-      dbName: admin.dbName!,
+      dbName: school.dbName,
     });
+
     return tenantClient.user.findMany({
       select: {
         id: true,
@@ -391,11 +507,32 @@ export class UsersService {
         role: true,
         status: true,
         createdAt: true,
-        studentProfile: true,
-        teacherProfile: true,
-        adminProfile: true,
+
+        studentProfile: {
+          select: {
+            grade: true,
+            ageGroup: true,
+            studentCode: true,
+            classId: true,
+          },
+        },
+
+        teacherProfile: {
+          select: {
+            id: true,
+          },
+        },
+
+        adminProfile: {
+          select: {
+            adminLevel: true,
+            title: true,
+          },
+        },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: {
+        createdAt: 'desc',
+      },
     });
   }
 }

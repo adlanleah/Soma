@@ -10,14 +10,13 @@ exports.CoursesModule = void 0;
 const common_1 = require("@nestjs/common");
 const courses_service_1 = require("./courses.service");
 const courses_controller_1 = require("./courses.controller");
-const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
 let CoursesModule = class CoursesModule {
 };
 exports.CoursesModule = CoursesModule;
 exports.CoursesModule = CoursesModule = __decorate([
     (0, common_1.Module)({
         controllers: [courses_controller_1.CoursesController],
-        providers: [courses_service_1.CoursesService, tenant_connection_service_1.TenantConnectionService],
+        providers: [courses_service_1.CoursesService],
     })
 ], CoursesModule);
 //# sourceMappingURL=courses.module.js.map

@@ -275,7 +275,6 @@ let SchoolsService = SchoolsService_1 = class SchoolsService {
                 schoolCode: activated.schoolCode,
                 plan: activated.plan,
                 status: activated.status,
-                tenancyMode: activated.tenancyMode,
                 admin: {
                     firstName: activated.adminFirstName,
                     lastName: activated.adminLastName,
@@ -343,7 +342,6 @@ let SchoolsService = SchoolsService_1 = class SchoolsService {
                 schoolCode: activated.schoolCode,
                 status: activated.status,
                 plan: activated.plan,
-                tenancyMode: activated.tenancyMode,
                 admin: {
                     firstName: activated.adminFirstName,
                     lastName: activated.adminLastName,
@@ -398,7 +396,7 @@ let SchoolsService = SchoolsService_1 = class SchoolsService {
                 dbName: true,
             },
         });
-        const provisionedSchools = schools.filter((school) => Boolean(school.dbName));
+        const provisionedSchools = schools.filter((school) => typeof school.dbName === 'string' && school.dbName.trim().length > 0);
         const results = await Promise.allSettled(provisionedSchools.map(async (school) => {
             const tenant = this.tenantConnection.getClient({
                 dbName: school.dbName,

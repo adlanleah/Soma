@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from app.services.quiz_service import generate_quiz
 from app.services.explanation_service import generate_explanation
-from app.models.quiz import (
+from app.schemas.quiz import (
     GenerateQuizRequest,
     GenerateQuizResponse,
     GenerateExplanationRequest,
