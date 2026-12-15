@@ -1,7 +1,11 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaClient } from '.prisma/tenant-client';
-import { PrismaPg } from '@prisma/adapter-pg';
+
+import type { PostgresClient } from '@prisma/orm-postgres/runtime';
+import type { Contract } from '../../prisma/tenant/contract';
+import contractJson from '../../prisma/tenant/contract.json';
+
+import { createPrismaRuntime } from '../prisma-runtime/prisma-runtime';
 
 export interface TenantContext {
   dbName: string;
@@ -11,11 +15,14 @@ export interface TenantContext {
 export class TenantConnectionService implements OnModuleDestroy {
   private readonly logger = new Logger(TenantConnectionService.name);
 
-  private readonly clients = new Map<string, PrismaClient>();
+  private readonly clients = new Map<
+    string,
+    Promise<PostgresClient<Contract>>
+  >();
 
   constructor(private readonly config: ConfigService) {}
 
-  getClient(ctx: TenantContext): PrismaClient {
+  async getClient(ctx: TenantContext): Promise<PostgresClient<Contract>> {
     const dbName = ctx.dbName.trim();
 
     if (!/^[a-z0-9_]+$/.test(dbName)) {
@@ -28,40 +35,44 @@ export class TenantConnectionService implements OnModuleDestroy {
       return existingClient;
     }
 
-    const host = this.config.get<string>('POSTGRES_HOST');
-    const port = Number(this.config.get<string>('POSTGRES_PORT'));
-    const user = this.config.get<string>('POSTGRES_USER');
-    const password = this.config.get<string>('POSTGRES_PASSWORD');
+    const host = this.config.getOrThrow<string>('POSTGRES_HOST');
+    const port = this.config.getOrThrow<string>('POSTGRES_PORT');
+    const user = this.config.getOrThrow<string>('POSTGRES_USER');
+    const password = this.config.getOrThrow<string>('POSTGRES_PASSWORD');
 
-    if (!host || !port || !user || !password) {
-      throw new Error('PostgreSQL connection configuration is incomplete');
+    const connectionUrl = new URL(
+      `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${dbName}`,
+    ).toString();
+
+    const clientPromise = createPrismaRuntime<Contract>(
+      contractJson,
+      connectionUrl,
+    );
+
+    this.clients.set(dbName, clientPromise);
+
+    try {
+      const client = await clientPromise;
+
+      this.logger.log(`Tenant connection established: ${dbName}`);
+
+      return client;
+    } catch (error) {
+      this.clients.delete(dbName);
+      throw error;
     }
-
-    const adapter = new PrismaPg({
-      host,
-      port,
-      user,
-      password,
-      database: dbName,
-    });
-
-    const client = new PrismaClient({ adapter });
-
-    this.clients.set(dbName, client);
-
-    this.logger.log(`Tenant connection initialized: ${dbName}`);
-
-    return client;
   }
 
   async disconnectTenant(dbName: string): Promise<void> {
-    const client = this.clients.get(dbName);
+    const clientPromise = this.clients.get(dbName);
 
-    if (!client) {
+    if (!clientPromise) {
       return;
     }
 
-    await client.$disconnect();
+    const client = await clientPromise;
+
+    await client.close();
     this.clients.delete(dbName);
 
     this.logger.log(`Tenant connection closed: ${dbName}`);
@@ -69,9 +80,12 @@ export class TenantConnectionService implements OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     await Promise.all(
-      [...this.clients.entries()].map(async ([dbName, client]) => {
+      [...this.clients.entries()].map(async ([dbName, clientPromise]) => {
         try {
-          await client.$disconnect();
+          const client = await clientPromise;
+
+          await client.close();
+
           this.logger.log(`Disconnected tenant: ${dbName}`);
         } catch (error) {
           this.logger.error(

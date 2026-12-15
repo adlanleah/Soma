@@ -38,9 +38,7 @@ export class SchoolsService {
   }
 
   private generateDatabaseName(slug: string): string {
-    // PostgreSQL identifiers are limited to 63 bytes.
     const safeSlug = slug.replace(/-/g, '_').slice(0, 58);
-
     return `soma_${safeSlug}`;
   }
 
@@ -70,9 +68,9 @@ export class SchoolsService {
       const number = Math.floor(1000 + Math.random() * 9000);
       const schoolCode = `${prefix}-${number}`;
 
-      const existing = await this.masterPrisma.school.findUnique({
-        where: { schoolCode },
-      });
+      const existing = await this.masterPrisma.db.orm.public.School.where({
+        schoolCode,
+      }).first();
 
       if (!existing) {
         return schoolCode;
@@ -93,46 +91,33 @@ export class SchoolsService {
     adminLastName: string,
     adminEmail: string,
   ) {
-    const tenant = this.tenantConnection.getClient({ dbName });
+    const tenant = await this.tenantConnection.getClient({ dbName });
 
-    // Generate a cryptographically secure activation token.
     const rawToken = randomBytes(32).toString('hex');
-
-    // Only the token hash is stored in the database.
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
 
-    // Generate a random initial password.
-    // The principal must replace it during account activation.
     const initialPassword = randomBytes(32).toString('hex');
-
     const passwordHash = await bcrypt.hash(initialPassword, 12);
 
-    // Invitation expires after 48 hours.
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
-    await tenant.user.create({
-      data: {
-        firstName: adminFirstName,
-        lastName: adminLastName,
-        email: adminEmail.trim().toLowerCase(),
-        passwordHash,
-        role: 'ADMIN',
-        status: 'pending',
-
-        adminProfile: {
-          create: {
-            adminLevel: 'PRINCIPAL',
-            title: 'Principal',
-          },
-        },
-
-        invitations: {
-          create: {
-            tokenHash,
-            expiresAt,
-          },
-        },
-      },
+    await tenant.orm.public.User.create({
+      firstName: adminFirstName,
+      lastName: adminLastName,
+      email: adminEmail.trim().toLowerCase(),
+      passwordHash,
+      role: 'ADMIN',
+      status: 'pending',
+      adminProfile: (relation) =>
+        relation.create({
+          adminLevel: 'PRINCIPAL',
+          title: 'Principal',
+        }),
+      invitations: (relation) =>
+        relation.create({
+          tokenHash,
+          expiresAt,
+        }),
     });
 
     return {
@@ -150,22 +135,14 @@ export class SchoolsService {
     adminLastName: string,
     adminEmail: string,
   ) {
-    const tenant = this.tenantConnection.getClient({ dbName });
+    const tenant = await this.tenantConnection.getClient({ dbName });
 
     const normalizedEmail = adminEmail.trim().toLowerCase();
 
-    // Find the existing principal account, if any.
-    const existingPrincipal = await tenant.user.findUnique({
-      where: {
-        email: normalizedEmail,
-      },
-      include: {
-        adminProfile: true,
-      },
-    });
+    const existingPrincipal = await tenant.orm.public.User.where({
+      email: normalizedEmail,
+    }).first();
 
-    // CASE 1: No principal exists.
-    // Create the account and its first invitation.
     if (!existingPrincipal) {
       const invitation = await this.createPrincipalInvitation(
         dbName,
@@ -181,26 +158,22 @@ export class SchoolsService {
       };
     }
 
-    // CASE 2: Email belongs to a different role.
-    // Never take over another user's account.
     if (existingPrincipal.role !== 'ADMIN') {
       throw new ConflictException(
         'The principal email already belongs to a non-administrator account. Manual review is required.',
       );
     }
 
-    // CASE 3: Administrator exists but is not a principal.
-    if (
-      !existingPrincipal.adminProfile ||
-      existingPrincipal.adminProfile.adminLevel !== 'PRINCIPAL'
-    ) {
+    const adminProfile = await tenant.orm.public.AdminProfile.where({
+      userId: existingPrincipal.id,
+    }).first();
+
+    if (!adminProfile || adminProfile.adminLevel !== 'PRINCIPAL') {
       throw new ConflictException(
         'An administrator account exists for this email, but it is not configured as a principal. Manual review is required.',
       );
     }
 
-    // CASE 4: Principal has already activated their account.
-    // Preserve the account and do not issue another invitation.
     if (existingPrincipal.status === 'active') {
       return {
         accountStatus: 'active',
@@ -208,44 +181,30 @@ export class SchoolsService {
       };
     }
 
-    // Only pending principals can receive a replacement invitation.
     if (existingPrincipal.status !== 'pending') {
       throw new ConflictException(
         `The existing principal account has status "${existingPrincipal.status}". Manual review is required.`,
       );
     }
 
-    // CASE 5: Existing principal is pending.
-    // Generate a fresh activation token.
     const rawToken = randomBytes(32).toString('hex');
-
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
-
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
-    // Replace outstanding invitations atomically.
-    // Replace outstanding invitations atomically using a nested Prisma write.
-    await tenant.user.update({
-      where: {
-        id: existingPrincipal.id,
-      },
-      data: {
-        invitations: {
-          updateMany: {
-            where: {
-              usedAt: null,
-            },
-            data: {
-              usedAt: new Date(),
-            },
-          },
-          create: {
-            tokenHash,
-            expiresAt,
-          },
-        },
-      },
+    // Mark outstanding invitations as used before issuing a replacement.
+    await tenant.orm.public.UserInvitation.where({
+      userId: existingPrincipal.id,
+      usedAt: null,
+    }).updateAll({
+      usedAt: new Date(),
     });
+
+    await tenant.orm.public.UserInvitation.create({
+      userId: existingPrincipal.id,
+      tokenHash,
+      expiresAt,
+    });
+
     return {
       accountStatus: 'pending',
       invitation: {
@@ -278,24 +237,19 @@ export class SchoolsService {
     const emailPrefix = slug.replace(/-/g, '').slice(0, 20);
     const dbName = this.generateDatabaseName(slug);
 
-    // Check for existing school records.
-    const existing = await this.masterPrisma.school.findFirst({
-      where: {
-        OR: [
-          {
-            name: {
-              equals: name,
-              mode: 'insensitive',
-            },
-          },
-          { slug },
-          { emailPrefix },
-          { dbName },
-        ],
-      },
-    });
+    const existingSchools = await this.masterPrisma.db.orm.public.School.where(
+      {},
+    ).all();
 
-    if (existing) {
+    const schoolAlreadyExists = existingSchools.some(
+      (existingSchool) =>
+        existingSchool.name.toLowerCase() === name.toLowerCase() ||
+        existingSchool.slug === slug ||
+        existingSchool.emailPrefix === emailPrefix ||
+        existingSchool.dbName === dbName,
+    );
+
+    if (schoolAlreadyExists) {
       throw new BadRequestException(
         'A school with this name or identifier already exists.',
       );
@@ -303,41 +257,32 @@ export class SchoolsService {
 
     const schoolCode = await this.generateUniqueSchoolCode(name);
 
-    // Save the master school record before provisioning.
-    const school = await this.masterPrisma.school.create({
-      data: {
-        name,
-        slug,
-        schoolCode,
-        emailPrefix,
-
-        country,
-        city,
-        address,
-        phone,
-        website: dto.website?.trim() || null,
-
-        plan: dto.plan,
-        status: 'PENDING',
-
-        tenancyMode: 'DATABASE',
-        dbName,
-        schemaName: 'public',
-
-        adminFirstName,
-        adminLastName,
-        adminEmail,
-        adminPhone,
-      },
+    const school = await this.masterPrisma.db.orm.public.School.create({
+      name,
+      slug,
+      schoolCode,
+      emailPrefix,
+      country,
+      city,
+      address,
+      phone,
+      website: dto.website?.trim() || null,
+      plan: dto.plan,
+      status: 'PENDING',
+      tenancyMode: 'DATABASE',
+      dbName,
+      schemaName: 'public',
+      adminFirstName,
+      adminLastName,
+      adminEmail,
+      adminPhone,
     });
 
     try {
-      // 1. Provision the isolated school database.
       await this.provisioner.provisionDatabase(dbName);
 
       this.logger.log(`Database provisioned for ${school.name}`);
 
-      // 2. Ensure the principal account and invitation exist.
       const principal = await this.ensurePrincipalAccount(
         dbName,
         schoolCode,
@@ -346,15 +291,15 @@ export class SchoolsService {
         adminEmail,
       );
 
-      // 3. Activate the school after successful provisioning.
-      const activated = await this.masterPrisma.school.update({
-        where: {
-          id: school.id,
-        },
-        data: {
-          status: 'ACTIVE',
-        },
+      const activated = await this.masterPrisma.db.orm.public.School.where({
+        id: school.id,
+      }).update({
+        status: 'ACTIVE',
       });
+
+      if (!activated) {
+        throw new Error('School record could not be activated.');
+      }
 
       this.logger.log(
         `School ${activated.name} successfully provisioned (${activated.schoolCode})`,
@@ -366,7 +311,6 @@ export class SchoolsService {
         schoolCode: activated.schoolCode,
         plan: activated.plan,
         status: activated.status,
-
         admin: {
           firstName: activated.adminFirstName,
           lastName: activated.adminLastName,
@@ -375,7 +319,6 @@ export class SchoolsService {
           adminLevel: 'PRINCIPAL',
           accountStatus: principal.accountStatus,
         },
-
         invitation: principal.invitation
           ? {
               activationUrl: principal.invitation.activationUrl,
@@ -390,13 +333,10 @@ export class SchoolsService {
         error instanceof Error ? error.stack : String(error),
       );
 
-      await this.masterPrisma.school.update({
-        where: {
-          id: school.id,
-        },
-        data: {
-          status: 'SUSPENDED',
-        },
+      await this.masterPrisma.db.orm.public.School.where({
+        id: school.id,
+      }).update({
+        status: 'SUSPENDED',
       });
 
       if (error instanceof ConflictException) {
@@ -412,11 +352,9 @@ export class SchoolsService {
   // RETRY SCHOOL PROVISIONING
 
   async retryProvisioning(schoolId: string) {
-    const school = await this.masterPrisma.school.findUnique({
-      where: {
-        id: schoolId,
-      },
-    });
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
 
     if (!school) {
       throw new NotFoundException('School not found.');
@@ -433,12 +371,10 @@ export class SchoolsService {
     }
 
     try {
-      // 1. Provision or verify the existing tenant database.
       await this.provisioner.provisionDatabase(school.dbName);
 
       this.logger.log(`Database verified for ${school.name}`);
 
-      // 2. Create or recover the principal account.
       const principal = await this.ensurePrincipalAccount(
         school.dbName,
         school.schoolCode,
@@ -447,15 +383,15 @@ export class SchoolsService {
         school.adminEmail,
       );
 
-      // 3. Activate the school after successful recovery.
-      const activated = await this.masterPrisma.school.update({
-        where: {
-          id: school.id,
-        },
-        data: {
-          status: 'ACTIVE',
-        },
+      const activated = await this.masterPrisma.db.orm.public.School.where({
+        id: school.id,
+      }).update({
+        status: 'ACTIVE',
       });
+
+      if (!activated) {
+        throw new Error('School record could not be activated.');
+      }
 
       this.logger.log(`School recovery completed: ${activated.name}`);
 
@@ -465,7 +401,6 @@ export class SchoolsService {
         schoolCode: activated.schoolCode,
         status: activated.status,
         plan: activated.plan,
-
         admin: {
           firstName: activated.adminFirstName,
           lastName: activated.adminLastName,
@@ -474,7 +409,6 @@ export class SchoolsService {
           adminLevel: 'PRINCIPAL',
           accountStatus: principal.accountStatus,
         },
-
         invitation: principal.invitation
           ? {
               activationUrl: principal.invitation.activationUrl,
@@ -484,8 +418,6 @@ export class SchoolsService {
           : null,
       };
     } catch (error) {
-      // Do not suspend a school merely because an account conflict
-      // requires manual investigation.
       if (error instanceof ConflictException) {
         throw error;
       }
@@ -495,13 +427,10 @@ export class SchoolsService {
         error instanceof Error ? error.stack : String(error),
       );
 
-      await this.masterPrisma.school.update({
-        where: {
-          id: school.id,
-        },
-        data: {
-          status: 'SUSPENDED',
-        },
+      await this.masterPrisma.db.orm.public.School.where({
+        id: school.id,
+      }).update({
+        status: 'SUSPENDED',
       });
 
       throw new ServiceUnavailableException(
@@ -513,31 +442,32 @@ export class SchoolsService {
   // GET ALL SCHOOLS
 
   async findAll() {
-    return this.masterPrisma.school.findMany({
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    const schools = await this.masterPrisma.db.orm.public.School.where(
+      {},
+    ).all();
+
+    schools.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+
+    return schools;
   }
+
   // FIND SCHOOL BY CODE
 
   async findByCode(schoolCode: string) {
-    return this.masterPrisma.school.findUnique({
-      where: {
-        schoolCode: schoolCode.trim().toUpperCase(),
-      },
-    });
+    return this.masterPrisma.db.orm.public.School.where({
+      schoolCode: schoolCode.trim().toUpperCase(),
+    }).first();
   }
 
   // SUPER ADMIN DASHBOARD SUMMARY
 
   async getDashboardSummary() {
-    const schools = await this.masterPrisma.school.findMany({
-      select: {
-        id: true,
-        dbName: true,
-      },
-    });
+    const schools = await this.masterPrisma.db.orm.public.School.where(
+      {},
+    ).all();
 
     const provisionedSchools = schools.filter(
       (school): school is typeof school & { dbName: string } =>
@@ -546,41 +476,30 @@ export class SchoolsService {
 
     const results = await Promise.allSettled(
       provisionedSchools.map(async (school) => {
-        const tenant = this.tenantConnection.getClient({
+        const tenant = await this.tenantConnection.getClient({
           dbName: school.dbName,
         });
 
         const [students, teachers, parents, admins] = await Promise.all([
-          tenant.user.count({
-            where: {
-              role: 'STUDENT',
-            },
-          }),
-
-          tenant.user.count({
-            where: {
-              role: 'TEACHER',
-            },
-          }),
-
-          tenant.user.count({
-            where: {
-              role: 'PARENT',
-            },
-          }),
-
-          tenant.user.count({
-            where: {
-              role: 'ADMIN',
-            },
-          }),
+          tenant.orm.public.User.where({ role: 'STUDENT' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.User.where({ role: 'TEACHER' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.User.where({ role: 'PARENT' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.User.where({ role: 'ADMIN' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
         ]);
 
         return {
-          students,
-          teachers,
-          parents,
-          admins,
+          students: students.total,
+          teachers: teachers.total,
+          parents: parents.total,
+          admins: admins.total,
         };
       }),
     );
@@ -617,32 +536,26 @@ export class SchoolsService {
 
     const [activeSchools, pendingSchools, suspendedSchools] = await Promise.all(
       [
-        this.masterPrisma.school.count({
-          where: {
-            status: 'ACTIVE',
-          },
-        }),
+        this.masterPrisma.db.orm.public.School.where({
+          status: 'ACTIVE',
+        }).aggregate((aggregate) => ({ total: aggregate.count() })),
 
-        this.masterPrisma.school.count({
-          where: {
-            status: 'PENDING',
-          },
-        }),
+        this.masterPrisma.db.orm.public.School.where({
+          status: 'PENDING',
+        }).aggregate((aggregate) => ({ total: aggregate.count() })),
 
-        this.masterPrisma.school.count({
-          where: {
-            status: 'SUSPENDED',
-          },
-        }),
+        this.masterPrisma.db.orm.public.School.where({
+          status: 'SUSPENDED',
+        }).aggregate((aggregate) => ({ total: aggregate.count() })),
       ],
     );
 
     return {
       schoolsSigned: schools.length,
 
-      activeSchools,
-      pendingSchools,
-      suspendedSchools,
+      activeSchools: activeSchools.total,
+      pendingSchools: pendingSchools.total,
+      suspendedSchools: suspendedSchools.total,
 
       ...totals,
 

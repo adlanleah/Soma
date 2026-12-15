@@ -18,10 +18,10 @@ export class AuthService {
   ) {}
 
   async login(dto: LoginDto) {
-    // 1. Find the school in the master DB
-    const school = await this.masterPrisma.school.findUnique({
-      where: { schoolCode: dto.schoolCode },
-    });
+    // 1. Find the school in the master database.
+    const school = await this.masterPrisma.db.orm.public.School.where({
+      schoolCode: dto.schoolCode,
+    }).first();
 
     if (!school || school.status !== 'ACTIVE' || !school.dbName) {
       throw new UnauthorizedException(
@@ -29,39 +29,43 @@ export class AuthService {
       );
     }
 
-    // 2. Connect to that school's tenant schema/database
-    const tenantClient = this.tenantConnection.getClient({
+    // 2. Connect to the school's tenant database.
+    const tenantClient = await this.tenantConnection.getClient({
       dbName: school.dbName,
     });
 
-    // 3. Find the user inside that tenant
-    const user = await tenantClient.user.findUnique({
-      where: { email: dto.email },
-      include: { adminProfile: true },
-    });
+    // 3. Find the user inside that tenant.
+    const user = await tenantClient.orm.public.User.where({
+      email: dto.email,
+    }).first();
 
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 4. Verify password
+    // 4. Load the admin profile separately.
+    const adminProfile = await tenantClient.orm.public.AdminProfile.where({
+      userId: user.id,
+    }).first();
+
+    // 5. Verify password.
     const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
 
     if (!passwordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 5. Check account status
+    // 6. Check account status.
     if (user.status !== 'active') {
       throw new UnauthorizedException('Account is not active yet');
     }
 
-    // 6. Build JWT payload
+    // 7. Build JWT payload.
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,
       role: user.role,
-      adminLevel: user.adminProfile?.adminLevel,
+      adminLevel: adminProfile?.adminLevel,
       schoolCode: school.schoolCode,
       dbName: school.dbName,
     };
@@ -83,7 +87,7 @@ export class AuthService {
         lastName: user.lastName,
         email: user.email,
         role: user.role,
-        adminLevel: user.adminProfile?.adminLevel ?? null,
+        adminLevel: adminProfile?.adminLevel ?? null,
       },
       school: {
         name: school.name,
@@ -95,9 +99,10 @@ export class AuthService {
   async validateUserFromPayload(payload: JwtPayload) {
     // Super admins are authenticated against the master database.
     if (payload.role === 'SUPER_ADMIN') {
-      const superAdmin = await this.masterPrisma.superAdmin.findUnique({
-        where: { id: payload.sub },
-      });
+      const superAdmin =
+        await this.masterPrisma.db.orm.public.SuperAdmin.whereUnique({
+          id: payload.sub,
+        }).first();
 
       if (
         !superAdmin ||
@@ -115,24 +120,28 @@ export class AuthService {
       throw new UnauthorizedException('Invalid token payload');
     }
 
-    const school = await this.masterPrisma.school.findUnique({
-      where: { schoolCode: payload.schoolCode },
-    });
+    const school = await this.masterPrisma.db.orm.public.School.where({
+      schoolCode: payload.schoolCode,
+    }).first();
 
-    // Reject suspended, inactive, deleted, or incompletely configured schools.
     if (!school || school.status !== 'ACTIVE' || !school.dbName) {
       throw new UnauthorizedException('School no longer valid');
     }
 
     // Always use the current database name from the master record.
-    const tenantClient = this.tenantConnection.getClient({
+    const tenantClient = await this.tenantConnection.getClient({
       dbName: school.dbName,
     });
 
-    const user = await tenantClient.user.findUnique({
-      where: { id: payload.sub },
-      include: { adminProfile: true },
-    });
+    const user = await tenantClient.orm.public.User.whereUnique({
+      id: payload.sub,
+    }).first();
+
+    const adminProfile = user
+      ? await tenantClient.orm.public.AdminProfile.where({
+          userId: user.id,
+        }).first()
+      : null;
 
     // Reject deleted, inactive, or changed user accounts.
     if (
@@ -140,7 +149,7 @@ export class AuthService {
       user.status !== 'active' ||
       user.email !== payload.email ||
       user.role !== payload.role ||
-      user.adminProfile?.adminLevel !== payload.adminLevel
+      adminProfile?.adminLevel !== payload.adminLevel
     ) {
       throw new UnauthorizedException('User no longer valid');
     }
@@ -153,9 +162,9 @@ export class AuthService {
 
   async getProfile(payload: JwtPayload) {
     if (payload.role === 'SUPER_ADMIN') {
-      const sa = await this.masterPrisma.superAdmin.findUnique({
-        where: { id: payload.sub },
-      });
+      const sa = await this.masterPrisma.db.orm.public.SuperAdmin.whereUnique({
+        id: payload.sub,
+      }).first();
 
       if (!sa || sa.status !== 'ACTIVE' || sa.email !== payload.email) {
         throw new UnauthorizedException('User no longer valid');
@@ -180,29 +189,34 @@ export class AuthService {
       throw new UnauthorizedException('Invalid token payload');
     }
 
-    const school = await this.masterPrisma.school.findUnique({
-      where: { schoolCode: payload.schoolCode },
-    });
+    const school = await this.masterPrisma.db.orm.public.School.where({
+      schoolCode: payload.schoolCode,
+    }).first();
 
     if (!school || school.status !== 'ACTIVE' || !school.dbName) {
       throw new UnauthorizedException('School no longer valid');
     }
 
-    const tenantClient = this.tenantConnection.getClient({
+    const tenantClient = await this.tenantConnection.getClient({
       dbName: school.dbName,
     });
 
-    const user = await tenantClient.user.findUnique({
-      where: { id: payload.sub },
-      include: { adminProfile: true },
-    });
+    const user = await tenantClient.orm.public.User.whereUnique({
+      id: payload.sub,
+    }).first();
+
+    const adminProfile = user
+      ? await tenantClient.orm.public.AdminProfile.where({
+          userId: user.id,
+        }).first()
+      : null;
 
     if (
       !user ||
       user.status !== 'active' ||
       user.email !== payload.email ||
       user.role !== payload.role ||
-      user.adminProfile?.adminLevel !== payload.adminLevel
+      adminProfile?.adminLevel !== payload.adminLevel
     ) {
       throw new UnauthorizedException('User no longer valid');
     }
@@ -214,7 +228,7 @@ export class AuthService {
         lastName: user.lastName,
         email: user.email,
         role: user.role,
-        adminLevel: user.adminProfile?.adminLevel ?? null,
+        adminLevel: adminProfile?.adminLevel ?? null,
       },
       school: {
         name: school.name,
@@ -223,23 +237,19 @@ export class AuthService {
     };
   }
 
-  // =========================================================
   // SUPER ADMIN LOGIN
-  // =========================================================
 
   async superAdminLogin(dto: SuperAdminLoginDto) {
-    // 1. Find super admin in master DB
-    const superAdmin = await this.masterPrisma.superAdmin.findUnique({
-      where: {
-        email: dto.email.trim().toLowerCase(),
-      },
-    });
+    // 1. Find super admin in the master database.
+    const superAdmin = await this.masterPrisma.db.orm.public.SuperAdmin.where({
+      email: dto.email.trim().toLowerCase(),
+    }).first();
 
     if (!superAdmin) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 2. Verify password
+    // 2. Verify password.
     const passwordValid = await bcrypt.compare(
       dto.password,
       superAdmin.passwordHash,
@@ -249,7 +259,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 3. Build super admin JWT payload
+    // 3. Build super admin JWT payload.
     const payload: JwtPayload = {
       sub: superAdmin.id,
       email: superAdmin.email,
@@ -258,7 +268,7 @@ export class AuthService {
       dbName: null,
     };
 
-    // 4. Generate tokens
+    // 4. Generate tokens.
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: '15m',
     });
@@ -267,7 +277,7 @@ export class AuthService {
       expiresIn: '7d',
     });
 
-    // 5. Return authenticated super admin
+    // 5. Return authenticated super admin.
     return {
       accessToken,
       refreshToken,
