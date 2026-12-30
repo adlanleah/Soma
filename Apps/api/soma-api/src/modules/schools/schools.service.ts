@@ -379,6 +379,86 @@ export class SchoolsService {
 
   // RETRY SCHOOL PROVISIONING
 
+  async resendPrincipalInvitation(schoolId: string) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    if (school.status !== 'ACTIVE' || !school.dbName || !school.adminEmail) {
+      throw new BadRequestException(
+        'The school must be active and have principal details configured.',
+      );
+    }
+
+    const tenant = await this.tenantConnection.getClient({
+      dbName: school.dbName,
+    });
+
+    const normalizedEmail = school.adminEmail.trim().toLowerCase();
+
+    const principal = await tenant.orm.public.User.where({
+      email: normalizedEmail,
+    }).first();
+
+    if (!principal || principal.role !== 'ADMIN') {
+      throw new NotFoundException('Principal account not found.');
+    }
+
+    if (principal.status !== 'pending') {
+      throw new ConflictException(
+        'The principal account is not pending activation.',
+      );
+    }
+
+    const adminProfile = await tenant.orm.public.AdminProfile.where({
+      userId: principal.id,
+    }).first();
+
+    if (!adminProfile || adminProfile.adminLevel !== 'PRINCIPAL') {
+      throw new ConflictException(
+        'The account is not configured as the school principal.',
+      );
+    }
+
+    const rawToken = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+
+    await tenant.transaction(async (tx) => {
+      await tx.orm.public.UserInvitation.where({
+        userId: principal.id,
+        usedAt: null,
+      }).updateAll({
+        usedAt: new Date(),
+      });
+
+      await tx.orm.public.UserInvitation.create({
+        userId: principal.id,
+        tokenHash,
+        expiresAt,
+      });
+    });
+
+    this.logger.log(
+      `Principal invitation regenerated for school ${school.schoolCode}.`,
+    );
+
+    return {
+      schoolId: school.id,
+      schoolCode: school.schoolCode,
+      principalEmail: normalizedEmail,
+      invitation: {
+        activationUrl: this.createActivationUrl(school.schoolCode, rawToken),
+        expiresAt,
+        status: 'PENDING',
+      },
+    };
+  }
+
   async retryProvisioning(schoolId: string) {
     const school = await this.masterPrisma.db.orm.public.School.whereUnique({
       id: schoolId,

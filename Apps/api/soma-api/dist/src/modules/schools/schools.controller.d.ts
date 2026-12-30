@@ -24,27 +24,27 @@ export declare class SchoolsController {
         } | null;
     }>;
     findAll(): Promise<{
-        id: string;
         address: string;
-        city: string;
-        country: string;
-        name: string;
-        phone: string;
-        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
-        slug: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
-        website: string | null;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
+        city: string;
+        country: string;
         createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
+        id: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         schemaName: string;
         schoolCode: string;
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
+        website: string | null;
     }[]>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;
@@ -79,5 +79,15 @@ export declare class SchoolsController {
             expiresAt: Date;
             status: string;
         } | null;
+    }>;
+    resendPrincipalInvitation(id: string): Promise<{
+        schoolId: string;
+        schoolCode: string;
+        principalEmail: string;
+        invitation: {
+            activationUrl: string;
+            expiresAt: Date;
+            status: string;
+        };
     }>;
 }

@@ -1,0 +1,445 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.SchoolPlan",
+    "label": "Create enum type \"SchoolPlan\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SchoolPlan"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"SchoolPlan\"",
+        "sql": "CREATE TYPE \"public\".\"SchoolPlan\" AS ENUM ('STARTER', 'GROWTH', 'ENTERPRISE')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.SchoolStatus",
+    "label": "Create enum type \"SchoolStatus\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SchoolStatus"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"SchoolStatus\"",
+        "sql": "CREATE TYPE \"public\".\"SchoolStatus\" AS ENUM ('PENDING', 'ACTIVE', 'SUSPENDED')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.SuperAdminStatus",
+    "label": "Create enum type \"SuperAdminStatus\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SuperAdminStatus"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"SuperAdminStatus\"",
+        "sql": "CREATE TYPE \"public\".\"SuperAdminStatus\" AS ENUM ('ACTIVE', 'DEACTIVATED')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "createNativeEnumType.TenancyMode",
+    "label": "Create enum type \"TenancyMode\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "TenancyMode"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "create enum type \"TenancyMode\"",
+        "sql": "CREATE TYPE \"public\".\"TenancyMode\" AS ENUM ('SCHEMA', 'DATABASE')",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.schools",
+    "label": "Create table \"schools\"",
+    "summary": "Creates table \"schools\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "schools"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"schools\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"schools\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"schools\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"schools\"",
+        "sql": "CREATE TABLE \"public\".\"schools\" (\n  \"address\" text NOT NULL,\n  \"admin_email\" text NOT NULL,\n  \"admin_first_name\" text NOT NULL,\n  \"admin_last_name\" text NOT NULL,\n  \"admin_phone\" text NOT NULL,\n  \"city\" text NOT NULL,\n  \"country\" text NOT NULL,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"db_name\" text,\n  \"email_prefix\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"phone\" text NOT NULL,\n  \"plan\" \"SchoolPlan\" DEFAULT 'STARTER'::\"SchoolPlan\" NOT NULL,\n  \"schema_name\" text NOT NULL,\n  \"school_code\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"status\" \"SchoolStatus\" DEFAULT 'PENDING'::\"SchoolStatus\" NOT NULL,\n  \"tenancy_mode\" \"TenancyMode\" DEFAULT 'SCHEMA'::\"TenancyMode\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"website\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"schools\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"schools\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"schools\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.super_admins",
+    "label": "Create table \"super_admins\"",
+    "summary": "Creates table \"super_admins\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "super_admins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"super_admins\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"super_admins\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"super_admins\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"super_admins\"",
+        "sql": "CREATE TABLE \"public\".\"super_admins\" (\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"created_by\" text,\n  \"email\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"is_primary\" bool DEFAULT false NOT NULL,\n  \"must_change_password\" bool DEFAULT false NOT NULL,\n  \"name\" text NOT NULL,\n  \"password_hash\" text NOT NULL,\n  \"status\" \"SuperAdminStatus\" DEFAULT 'ACTIVE'::\"SuperAdminStatus\" NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"super_admins\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"super_admins\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"super_admins\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.schools.schools_email_prefix_key",
+    "label": "Create index \"schools_email_prefix_key\" on \"schools\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "schools_email_prefix_key",
+        "table": "schools"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"schools_email_prefix_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"schools_email_prefix_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"schools_email_prefix_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"schools_email_prefix_key\"",
+        "sql": "CREATE UNIQUE INDEX \"schools_email_prefix_key\" ON \"public\".\"schools\" (\"email_prefix\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"schools_email_prefix_key\" exists on \"schools\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"schools_email_prefix_key\"",
+          "i",
+          "I",
+          "\"public\".\"schools\"",
+          "btree",
+          "[\"email_prefix\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.schools.schools_name_key",
+    "label": "Create index \"schools_name_key\" on \"schools\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "schools_name_key",
+        "table": "schools"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"schools_name_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"schools_name_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"schools_name_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"schools_name_key\"",
+        "sql": "CREATE UNIQUE INDEX \"schools_name_key\" ON \"public\".\"schools\" (\"name\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"schools_name_key\" exists on \"schools\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"schools_name_key\"",
+          "i",
+          "I",
+          "\"public\".\"schools\"",
+          "btree",
+          "[\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.schools.schools_school_code_key",
+    "label": "Create index \"schools_school_code_key\" on \"schools\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "schools_school_code_key",
+        "table": "schools"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"schools_school_code_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"schools_school_code_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"schools_school_code_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"schools_school_code_key\"",
+        "sql": "CREATE UNIQUE INDEX \"schools_school_code_key\" ON \"public\".\"schools\" (\"school_code\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"schools_school_code_key\" exists on \"schools\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"schools_school_code_key\"",
+          "i",
+          "I",
+          "\"public\".\"schools\"",
+          "btree",
+          "[\"school_code\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.schools.schools_slug_key",
+    "label": "Create index \"schools_slug_key\" on \"schools\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "schools_slug_key",
+        "table": "schools"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"schools_slug_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"schools_slug_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"schools_slug_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"schools_slug_key\"",
+        "sql": "CREATE UNIQUE INDEX \"schools_slug_key\" ON \"public\".\"schools\" (\"slug\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"schools_slug_key\" exists on \"schools\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"schools_slug_key\"",
+          "i",
+          "I",
+          "\"public\".\"schools\"",
+          "btree",
+          "[\"slug\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.super_admins.super_admins_email_key",
+    "label": "Create index \"super_admins_email_key\" on \"super_admins\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "super_admins_email_key",
+        "table": "super_admins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"super_admins_email_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"super_admins_email_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"super_admins_email_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"super_admins_email_key\"",
+        "sql": "CREATE UNIQUE INDEX \"super_admins_email_key\" ON \"public\".\"super_admins\" (\"email\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"super_admins_email_key\" exists on \"super_admins\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"super_admins_email_key\"",
+          "i",
+          "I",
+          "\"public\".\"super_admins\"",
+          "btree",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  }
+]

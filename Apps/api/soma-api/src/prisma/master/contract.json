@@ -566,6 +566,13 @@
               "indexes": [
                 {
                   "columns": [
+                    "db_name"
+                  ],
+                  "name": "schools_db_name_key",
+                  "unique": true
+                },
+                {
+                  "columns": [
                     "email_prefix"
                   ],
                   "name": "schools_email_prefix_key",
@@ -731,7 +738,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "362290cf0f51e3abd382dcbe79925363ea9aeb35ff976ddbf08da1c68198ee85"
+    "storageHash": "d66e419d0448604b1db94791600bdbfecc5c9265c12362260447d9e152df6330"
   },
   "execution": {
     "executionHash": "54b0faba02cb112c0be37fc95762ee2d2990720febf27729e15c9dcc9e1e2325",

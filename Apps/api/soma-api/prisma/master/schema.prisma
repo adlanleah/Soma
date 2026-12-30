@@ -46,7 +46,7 @@ model School {
   status        SchoolStatus @default(PENDING)
 
   tenancyMode   TenancyMode  @default(SCHEMA) @map("tenancy_mode")
-  dbName        String?      @map("db_name")   // set if tenancyMode = DATABASE
+  dbName String? @unique @map("db_name")   // set if tenancyMode = DATABASE
   schemaName    String       @map("schema_name") // set always, used if SCHEMA mode
 
   adminFirstName String  @map("admin_first_name")

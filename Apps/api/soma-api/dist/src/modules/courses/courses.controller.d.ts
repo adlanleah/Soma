@@ -7,8 +7,8 @@ export declare class CoursesController {
     create(admin: jwtPayload.JwtPayload, dto: CreateCourseDto): Promise<{
         id: string;
         name: string;
-        cohortId: string | null;
         description: string | null;
+        cohortId: string | null;
     }>;
     findAll(user: jwtPayload.JwtPayload): Promise<{
         cohort: {
@@ -19,7 +19,7 @@ export declare class CoursesController {
         } | null;
         id: string;
         name: string;
-        cohortId: string | null;
         description: string | null;
+        cohortId: string | null;
     }[]>;
 }

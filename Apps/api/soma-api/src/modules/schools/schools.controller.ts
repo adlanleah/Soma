@@ -30,4 +30,10 @@ export class SchoolsController {
   retryProvisioning(@Param('id') id: string) {
     return this.schoolsService.retryProvisioning(id);
   }
+
+  @Roles('SUPER_ADMIN')
+  @Post(':id/resend-principal-invitation')
+  resendPrincipalInvitation(@Param('id') id: string) {
+    return this.schoolsService.resendPrincipalInvitation(id);
+  }
 }

@@ -37,6 +37,16 @@ export declare class SchoolsService {
             status: string;
         } | null;
     }>;
+    resendPrincipalInvitation(schoolId: string): Promise<{
+        schoolId: string;
+        schoolCode: string;
+        principalEmail: string;
+        invitation: {
+            activationUrl: string;
+            expiresAt: Date;
+            status: string;
+        };
+    }>;
     retryProvisioning(schoolId: string): Promise<{
         id: string;
         name: string;
@@ -58,50 +68,50 @@ export declare class SchoolsService {
         } | null;
     }>;
     findAll(): Promise<{
-        id: string;
         address: string;
-        city: string;
-        country: string;
-        name: string;
-        phone: string;
-        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
-        slug: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
-        website: string | null;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
+        city: string;
+        country: string;
         createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
+        id: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         schemaName: string;
         schoolCode: string;
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
+        website: string | null;
     }[]>;
     findByCode(schoolCode: string): Promise<{
-        id: string;
         address: string;
-        city: string;
-        country: string;
-        name: string;
-        phone: string;
-        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
-        slug: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
-        website: string | null;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
+        city: string;
+        country: string;
         createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
+        id: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         schemaName: string;
         schoolCode: string;
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
+        website: string | null;
     } | null>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;

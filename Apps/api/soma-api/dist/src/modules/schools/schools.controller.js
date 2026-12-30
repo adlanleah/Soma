@@ -34,6 +34,9 @@ let SchoolsController = class SchoolsController {
     retryProvisioning(id) {
         return this.schoolsService.retryProvisioning(id);
     }
+    resendPrincipalInvitation(id) {
+        return this.schoolsService.resendPrincipalInvitation(id);
+    }
 };
 exports.SchoolsController = SchoolsController;
 __decorate([
@@ -66,6 +69,14 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], SchoolsController.prototype, "retryProvisioning", null);
+__decorate([
+    (0, roles_decorator_1.Roles)('SUPER_ADMIN'),
+    (0, common_1.Post)(':id/resend-principal-invitation'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SchoolsController.prototype, "resendPrincipalInvitation", null);
 exports.SchoolsController = SchoolsController = __decorate([
     (0, common_1.Controller)('schools'),
     __metadata("design:paramtypes", [schools_service_1.SchoolsService])

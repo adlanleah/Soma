@@ -10,8 +10,8 @@ export declare class CoursesService {
     create(admin: JwtPayload, dto: CreateCourseDto): Promise<{
         id: string;
         name: string;
-        cohortId: string | null;
         description: string | null;
+        cohortId: string | null;
     }>;
     findAll(admin: JwtPayload): Promise<{
         cohort: {
@@ -22,7 +22,7 @@ export declare class CoursesService {
         } | null;
         id: string;
         name: string;
-        cohortId: string | null;
         description: string | null;
+        cohortId: string | null;
     }[]>;
 }
