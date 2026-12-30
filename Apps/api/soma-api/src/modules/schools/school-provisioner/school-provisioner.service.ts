@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Client } from 'pg';
 import { spawn } from 'child_process';
@@ -61,6 +61,39 @@ export class SchoolProvisionerService {
     }
 
     await this.verifyExistingDatabase(dbName, tenantUrl);
+  }
+
+  async verifyDatabaseExists(dbName: string): Promise<void> {
+    this.assertSafeIdentifier(dbName);
+
+    const adminClient = new Client({
+      connectionString: this.config.getOrThrow<string>('POSTGRES_ADMIN_URL'),
+    });
+
+    await adminClient.connect();
+
+    try {
+      const result = await adminClient.query(
+        'SELECT 1 FROM pg_database WHERE datname = $1',
+        [dbName],
+      );
+
+      if (result.rowCount === 0) {
+        throw new NotFoundException(
+          `Tenant database "${dbName}" does not exist. Reactivation is blocked to protect school data.`,
+        );
+      }
+    } finally {
+      await adminClient.end();
+    }
+
+    const tenantUrl = this.buildTenantUrl(dbName);
+
+    await this.verifyExistingDatabase(dbName, tenantUrl);
+
+    this.logger.log(
+      `Existing tenant database "${dbName}" verified for reactivation.`,
+    );
   }
 
   private buildTenantUrl(dbName: string): string {

@@ -8,7 +8,7 @@ export declare class SchoolsController {
         name: string;
         schoolCode: string;
         plan: "STARTER" | "GROWTH" | "ENTERPRISE";
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
         admin: {
             firstName: string;
             lastName: string;
@@ -24,27 +24,27 @@ export declare class SchoolsController {
         } | null;
     }>;
     findAll(): Promise<{
+        id: string;
         address: string;
+        city: string;
+        country: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        website: string | null;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
-        city: string;
-        country: string;
         createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
-        id: string;
-        name: string;
-        phone: string;
-        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         schemaName: string;
         schoolCode: string;
-        slug: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
-        website: string | null;
     }[]>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;
@@ -59,12 +59,13 @@ export declare class SchoolsController {
         activeSchools: number;
         pendingSchools: number;
         suspendedSchools: number;
+        pausedSchools: number;
     }>;
     retryProvisioning(id: string): Promise<{
         id: string;
         name: string;
         schoolCode: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
         plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         admin: {
             firstName: string;
@@ -89,5 +90,19 @@ export declare class SchoolsController {
             expiresAt: Date;
             status: string;
         };
+    }>;
+    pauseSchool(id: string): Promise<{
+        id: string;
+        name: string;
+        schoolCode: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        message: string;
+    }>;
+    reactivateSchool(id: string): Promise<{
+        id: string;
+        name: string;
+        schoolCode: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        message: string;
     }>;
 }

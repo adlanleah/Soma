@@ -17,6 +17,7 @@ enum SchoolStatus {
   PENDING
   ACTIVE
   SUSPENDED
+  PAUSED
 }
 
 enum SuperAdminStatus {

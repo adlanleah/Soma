@@ -383,7 +383,8 @@
               "members": [
                 "PENDING",
                 "ACTIVE",
-                "SUSPENDED"
+                "SUSPENDED",
+                "PAUSED"
               ],
               "typeName": "SchoolStatus"
             },
@@ -715,7 +716,8 @@
               "values": [
                 "PENDING",
                 "ACTIVE",
-                "SUSPENDED"
+                "SUSPENDED",
+                "PAUSED"
               ]
             },
             "SuperAdminStatus": {
@@ -738,7 +740,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d66e419d0448604b1db94791600bdbfecc5c9265c12362260447d9e152df6330"
+    "storageHash": "b45d57801bb28df2a0d49084448b3d8d9e2ad5f80a999b469cddd5097d16c5a5"
   },
   "execution": {
     "executionHash": "54b0faba02cb112c0be37fc95762ee2d2990720febf27729e15c9dcc9e1e2325",

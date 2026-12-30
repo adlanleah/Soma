@@ -14,16 +14,16 @@ export declare class CohortsController {
         students: {
             id: string;
             userId: string;
-            ageGroup: string;
             classId: string | null;
             grade: string;
+            ageGroup: string;
             studentCode: string;
         }[];
         courses: {
             id: string;
             name: string;
-            description: string | null;
             cohortId: string | null;
+            description: string | null;
         }[];
         id: string;
         name: string;
@@ -39,22 +39,22 @@ export declare class CohortsController {
                 createdAt: Date;
                 updatedAt: Date;
                 passwordHash: string;
+                role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
                 firstName: string;
                 lastName: string;
-                role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
             } | null;
             id: string;
             userId: string;
-            ageGroup: string;
             classId: string | null;
             grade: string;
+            ageGroup: string;
             studentCode: string;
         }[];
         courses: {
             id: string;
             name: string;
-            description: string | null;
             cohortId: string | null;
+            description: string | null;
         }[];
         id: string;
         name: string;

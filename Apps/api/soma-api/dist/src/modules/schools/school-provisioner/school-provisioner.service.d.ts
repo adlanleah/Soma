@@ -5,6 +5,7 @@ export declare class SchoolProvisionerService {
     constructor(config: ConfigService);
     private assertSafeIdentifier;
     provisionDatabase(dbName: string): Promise<void>;
+    verifyDatabaseExists(dbName: string): Promise<void>;
     private buildTenantUrl;
     private getPrismaCliPath;
     private getPrismaConfigPath;

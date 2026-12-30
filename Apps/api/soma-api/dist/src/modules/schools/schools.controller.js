@@ -37,6 +37,12 @@ let SchoolsController = class SchoolsController {
     resendPrincipalInvitation(id) {
         return this.schoolsService.resendPrincipalInvitation(id);
     }
+    pauseSchool(id) {
+        return this.schoolsService.pauseSchool(id);
+    }
+    reactivateSchool(id) {
+        return this.schoolsService.reactivateSchool(id);
+    }
 };
 exports.SchoolsController = SchoolsController;
 __decorate([
@@ -77,6 +83,22 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], SchoolsController.prototype, "resendPrincipalInvitation", null);
+__decorate([
+    (0, common_1.Patch)(':id/pause'),
+    (0, roles_decorator_1.Roles)('SUPER_ADMIN'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SchoolsController.prototype, "pauseSchool", null);
+__decorate([
+    (0, common_1.Patch)(':id/reactivate'),
+    (0, roles_decorator_1.Roles)('SUPER_ADMIN'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], SchoolsController.prototype, "reactivateSchool", null);
 exports.SchoolsController = SchoolsController = __decorate([
     (0, common_1.Controller)('schools'),
     __metadata("design:paramtypes", [schools_service_1.SchoolsService])

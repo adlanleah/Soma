@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Patch } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
@@ -35,5 +35,17 @@ export class SchoolsController {
   @Post(':id/resend-principal-invitation')
   resendPrincipalInvitation(@Param('id') id: string) {
     return this.schoolsService.resendPrincipalInvitation(id);
+  }
+
+  @Patch(':id/pause')
+  @Roles('SUPER_ADMIN')
+  pauseSchool(@Param('id') id: string) {
+    return this.schoolsService.pauseSchool(id);
+  }
+
+  @Patch(':id/reactivate')
+  @Roles('SUPER_ADMIN')
+  reactivateSchool(@Param('id') id: string) {
+    return this.schoolsService.reactivateSchool(id);
   }
 }

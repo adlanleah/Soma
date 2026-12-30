@@ -1,0 +1,65 @@
+[
+  {
+    "id": "addNativeEnumValue.SchoolStatus.PAUSED",
+    "label": "Add value \"PAUSED\" to enum type \"SchoolStatus\"",
+    "summary": "Adds value \"PAUSED\" to enum type \"SchoolStatus\". A newly added enum value cannot be used until the transaction that adds it commits, so a migration that both appends a value and uses it in the same step will fail at apply.",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "type",
+        "name": "SchoolStatus"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure enum type \"SchoolStatus\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_type\" AS \"t\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"t\".\"typnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"t\".\"typname\" = $2 AND \"t\".\"typtype\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SchoolStatus",
+          "e"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "enum type \"SchoolStatus\""
+        }
+      },
+      {
+        "description": "ensure value \"PAUSED\" is absent from enum type \"SchoolStatus\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_enum\" AS \"e\" INNER JOIN \"pg_type\" AS \"t\" ON \"t\".\"oid\" = \"e\".\"enumtypid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"t\".\"typnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"t\".\"typname\" = $2 AND \"e\".\"enumlabel\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SchoolStatus",
+          "PAUSED"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "value \"PAUSED\" in enum type \"SchoolStatus\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add value \"PAUSED\" to enum type \"SchoolStatus\"",
+        "sql": "ALTER TYPE \"public\".\"SchoolStatus\" ADD VALUE 'PAUSED'"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify value \"PAUSED\" exists on enum type \"SchoolStatus\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_enum\" AS \"e\" INNER JOIN \"pg_type\" AS \"t\" ON \"t\".\"oid\" = \"e\".\"enumtypid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"t\".\"typnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"t\".\"typname\" = $2 AND \"e\".\"enumlabel\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SchoolStatus",
+          "PAUSED"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "value \"PAUSED\" in enum type \"SchoolStatus\""
+        }
+      }
+    ]
+  }
+]

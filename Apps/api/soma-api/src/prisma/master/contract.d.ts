@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d66e419d0448604b1db94791600bdbfecc5c9265c12362260447d9e152df6330'>;
+  StorageHashBase<'b45d57801bb28df2a0d49084448b3d8d9e2ad5f80a999b469cddd5097d16c5a5'>;
 export type ExecutionHash =
   ExecutionHashBase<'54b0faba02cb112c0be37fc95762ee2d2990720febf27729e15c9dcc9e1e2325'>;
 export type ProfileHash =
@@ -279,8 +279,8 @@ type FieldTypeOverrides = {
           readonly input: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
         };
         readonly status: {
-          readonly output: 'PENDING' | 'ACTIVE' | 'SUSPENDED';
-          readonly input: 'PENDING' | 'ACTIVE' | 'SUSPENDED';
+          readonly output: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'PAUSED';
+          readonly input: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'PAUSED';
         };
         readonly tenancyMode: {
           readonly output: 'SCHEMA' | 'DATABASE';
@@ -320,8 +320,8 @@ type ColumnTypeOverrides = {
         readonly input: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
       };
       readonly status: {
-        readonly output: 'PENDING' | 'ACTIVE' | 'SUSPENDED';
-        readonly input: 'PENDING' | 'ACTIVE' | 'SUSPENDED';
+        readonly output: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'PAUSED';
+        readonly input: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'PAUSED';
       };
       readonly tenancy_mode: {
         readonly output: 'SCHEMA' | 'DATABASE';
@@ -684,7 +684,7 @@ type ContractBase = Omit<
             };
             readonly SchoolStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['PENDING', 'ACTIVE', 'SUSPENDED'];
+              readonly values: readonly ['PENDING', 'ACTIVE', 'SUSPENDED', 'PAUSED'];
             };
             readonly SuperAdminStatus: {
               readonly kind: 'valueSet';

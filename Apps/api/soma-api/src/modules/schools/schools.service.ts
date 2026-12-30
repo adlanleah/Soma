@@ -459,6 +459,95 @@ export class SchoolsService {
     };
   }
 
+  async pauseSchool(schoolId: string) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    if (school.status !== 'ACTIVE') {
+      throw new BadRequestException('Only active schools can be paused.');
+    }
+
+    const paused = await this.masterPrisma.db.orm.public.School.where({
+      id: school.id,
+    }).update({
+      status: 'PAUSED',
+    });
+
+    if (!paused) {
+      throw new BadRequestException('School could not be paused.');
+    }
+
+    this.logger.warn(`School paused by Super Admin: ${paused.name}`);
+
+    return {
+      id: paused.id,
+      name: paused.name,
+      schoolCode: paused.schoolCode,
+      status: paused.status,
+      message:
+        'School paused successfully. Its database and data have been preserved.',
+    };
+  }
+
+  async reactivateSchool(schoolId: string) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    if (school.status !== 'PAUSED') {
+      throw new BadRequestException(
+        'Only manually paused schools can be reactivated.',
+      );
+    }
+
+    if (!school.dbName || !school.adminEmail) {
+      throw new BadRequestException(
+        'School database or principal details are missing.',
+      );
+    }
+
+    try {
+      await this.provisioner.verifyDatabaseExists(school.dbName);
+
+      const reactivated = await this.masterPrisma.db.orm.public.School.where({
+        id: school.id,
+      }).update({
+        status: 'ACTIVE',
+      });
+
+      if (!reactivated) {
+        throw new Error('School record could not be reactivated.');
+      }
+
+      this.logger.log(`School reactivated: ${reactivated.name}`);
+
+      return {
+        id: reactivated.id,
+        name: reactivated.name,
+        schoolCode: reactivated.schoolCode,
+        status: reactivated.status,
+        message: 'School reactivated successfully.',
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to reactivate school ${school.name}: ${String(error)}`,
+      );
+
+      throw new ServiceUnavailableException(
+        'School reactivation failed. The school remains paused and its data has been preserved.',
+      );
+    }
+  }
+
   async retryProvisioning(schoolId: string) {
     const school = await this.masterPrisma.db.orm.public.School.whereUnique({
       id: schoolId,
@@ -470,6 +559,12 @@ export class SchoolsService {
 
     if (school.status === 'ACTIVE') {
       throw new BadRequestException('This school is already active.');
+    }
+
+    if (school.status === 'PAUSED') {
+      throw new BadRequestException(
+        'This school is manually paused. Use the reactivate action instead of retrying provisioning.',
+      );
     }
 
     if (!school.dbName || !school.adminEmail) {
@@ -638,8 +733,8 @@ export class SchoolsService {
       }
     }
 
-    const [activeSchools, pendingSchools, suspendedSchools] = await Promise.all(
-      [
+    const [activeSchools, pendingSchools, suspendedSchools, pausedSchools] =
+      await Promise.all([
         this.masterPrisma.db.orm.public.School.where({
           status: 'ACTIVE',
         }).aggregate((aggregate) => ({ total: aggregate.count() })),
@@ -651,15 +746,18 @@ export class SchoolsService {
         this.masterPrisma.db.orm.public.School.where({
           status: 'SUSPENDED',
         }).aggregate((aggregate) => ({ total: aggregate.count() })),
-      ],
-    );
+
+        this.masterPrisma.db.orm.public.School.where({
+          status: 'PAUSED',
+        }).aggregate((aggregate) => ({ total: aggregate.count() })),
+      ]);
 
     return {
       schoolsSigned: schools.length,
-
       activeSchools: activeSchools.total,
       pendingSchools: pendingSchools.total,
       suspendedSchools: suspendedSchools.total,
+      pausedSchools: pausedSchools.total,
 
       ...totals,
 

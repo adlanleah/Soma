@@ -92,6 +92,25 @@ let SchoolProvisionerService = SchoolProvisionerService_1 = class SchoolProvisio
         }
         await this.verifyExistingDatabase(dbName, tenantUrl);
     }
+    async verifyDatabaseExists(dbName) {
+        this.assertSafeIdentifier(dbName);
+        const adminClient = new pg_1.Client({
+            connectionString: this.config.getOrThrow('POSTGRES_ADMIN_URL'),
+        });
+        await adminClient.connect();
+        try {
+            const result = await adminClient.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
+            if (result.rowCount === 0) {
+                throw new common_1.NotFoundException(`Tenant database "${dbName}" does not exist. Reactivation is blocked to protect school data.`);
+            }
+        }
+        finally {
+            await adminClient.end();
+        }
+        const tenantUrl = this.buildTenantUrl(dbName);
+        await this.verifyExistingDatabase(dbName, tenantUrl);
+        this.logger.log(`Existing tenant database "${dbName}" verified for reactivation.`);
+    }
     buildTenantUrl(dbName) {
         const host = this.config.getOrThrow('POSTGRES_HOST');
         const port = this.config.getOrThrow('POSTGRES_PORT');

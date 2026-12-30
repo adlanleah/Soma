@@ -22,7 +22,7 @@ export declare class SchoolsService {
         name: string;
         schoolCode: string;
         plan: "STARTER" | "GROWTH" | "ENTERPRISE";
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
         admin: {
             firstName: string;
             lastName: string;
@@ -47,11 +47,25 @@ export declare class SchoolsService {
             status: string;
         };
     }>;
+    pauseSchool(schoolId: string): Promise<{
+        id: string;
+        name: string;
+        schoolCode: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        message: string;
+    }>;
+    reactivateSchool(schoolId: string): Promise<{
+        id: string;
+        name: string;
+        schoolCode: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        message: string;
+    }>;
     retryProvisioning(schoolId: string): Promise<{
         id: string;
         name: string;
         schoolCode: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
         plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         admin: {
             firstName: string;
@@ -68,50 +82,50 @@ export declare class SchoolsService {
         } | null;
     }>;
     findAll(): Promise<{
+        id: string;
         address: string;
+        city: string;
+        country: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        website: string | null;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
-        city: string;
-        country: string;
         createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
-        id: string;
-        name: string;
-        phone: string;
-        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         schemaName: string;
         schoolCode: string;
-        slug: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
-        website: string | null;
     }[]>;
     findByCode(schoolCode: string): Promise<{
+        id: string;
         address: string;
+        city: string;
+        country: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        website: string | null;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
-        city: string;
-        country: string;
         createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
-        id: string;
-        name: string;
-        phone: string;
-        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         schemaName: string;
         schoolCode: string;
-        slug: string;
-        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
-        website: string | null;
     } | null>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;
@@ -126,5 +140,6 @@ export declare class SchoolsService {
         activeSchools: number;
         pendingSchools: number;
         suspendedSchools: number;
+        pausedSchools: number;
     }>;
 }
