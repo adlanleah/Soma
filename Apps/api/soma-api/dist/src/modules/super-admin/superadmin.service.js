@@ -46,10 +46,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SuperAdminService = void 0;
 const common_1 = require("@nestjs/common");
 const bcrypt = __importStar(require("bcrypt"));
-const master_client_1 = require(".prisma/master-client");
 const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
 const generate_email_1 = require("../../shared/utils/generate-email");
-const MAX_SUPER_ADMINS = 3;
+const MAX_SUPER_ADMINS = 5;
 let SuperAdminService = SuperAdminService_1 = class SuperAdminService {
     prisma;
     logger = new common_1.Logger(SuperAdminService_1.name);
@@ -57,34 +56,37 @@ let SuperAdminService = SuperAdminService_1 = class SuperAdminService {
         this.prisma = prisma;
     }
     async requirePrimary(caller) {
-        const me = await this.prisma.superAdmin.findUnique({
-            where: { id: caller.sub },
-        });
-        if (!me || me.status !== master_client_1.SuperAdminStatus.ACTIVE || !me.isPrimary) {
+        const me = await this.prisma.db.orm.public.SuperAdmin.whereUnique({
+            id: caller.sub,
+        }).first();
+        if (!me || me.status !== 'ACTIVE' || !me.isPrimary) {
             throw new common_1.ForbiddenException('Only the primary super admin can manage other super admins');
         }
         return me;
     }
     async create(caller, dto) {
         const primary = await this.requirePrimary(caller);
-        const count = await this.prisma.superAdmin.count();
-        if (count >= MAX_SUPER_ADMINS) {
+        const countResult = await this.prisma.db.orm.public.SuperAdmin.where({}).aggregate((aggregate) => ({
+            total: aggregate.count(),
+        }));
+        if (countResult.total >= MAX_SUPER_ADMINS) {
             throw new common_1.BadRequestException(`A maximum of ${MAX_SUPER_ADMINS} super admin accounts is allowed`);
         }
         const email = dto.email.trim().toLowerCase();
-        if (await this.prisma.superAdmin.findUnique({ where: { email } })) {
+        const existing = await this.prisma.db.orm.public.SuperAdmin.where({
+            email,
+        }).first();
+        if (existing) {
             throw new common_1.ConflictException('A super admin with that email already exists');
         }
         const tempPassword = (0, generate_email_1.generateTempPassword)(12);
-        const created = await this.prisma.superAdmin.create({
-            data: {
-                name: dto.name,
-                email,
-                passwordHash: await bcrypt.hash(tempPassword, 12),
-                mustChangePassword: true,
-                createdBy: primary.id,
-                status: master_client_1.SuperAdminStatus.ACTIVE,
-            },
+        const created = await this.prisma.db.orm.public.SuperAdmin.create({
+            name: dto.name,
+            email,
+            passwordHash: await bcrypt.hash(tempPassword, 12),
+            mustChangePassword: true,
+            createdBy: primary.id,
+            status: 'ACTIVE',
         });
         this.logger.log(`AUDIT create-super-admin id=${created.id} by=${primary.id}`);
         return {
@@ -96,27 +98,26 @@ let SuperAdminService = SuperAdminService_1 = class SuperAdminService {
     }
     async list(caller) {
         await this.requirePrimary(caller);
-        return this.prisma.superAdmin.findMany({
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                isPrimary: true,
-                status: true,
-                mustChangePassword: true,
-                createdAt: true,
-            },
-            orderBy: { createdAt: 'asc' },
-        });
+        const admins = await this.prisma.db.orm.public.SuperAdmin.where({}).all();
+        admins.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        return admins.map((admin) => ({
+            id: admin.id,
+            name: admin.name,
+            email: admin.email,
+            isPrimary: admin.isPrimary,
+            status: admin.status,
+            mustChangePassword: admin.mustChangePassword,
+            createdAt: admin.createdAt,
+        }));
     }
     async setStatus(caller, id, action) {
         const primary = await this.requirePrimary(caller);
         if (id === primary.id) {
             throw new common_1.BadRequestException('You cannot change your own account');
         }
-        const target = await this.prisma.superAdmin.findUnique({
-            where: { id },
-        });
+        const target = await this.prisma.db.orm.public.SuperAdmin.whereUnique({
+            id,
+        }).first();
         if (!target) {
             throw new common_1.NotFoundException('Super admin not found');
         }
@@ -124,18 +125,15 @@ let SuperAdminService = SuperAdminService_1 = class SuperAdminService {
             throw new common_1.ForbiddenException('The primary account cannot be changed here');
         }
         if (action === 'delete') {
-            await this.prisma.superAdmin.delete({
-                where: { id },
-            });
+            await this.prisma.db.orm.public.SuperAdmin.where({
+                id,
+            }).delete();
         }
         else {
-            await this.prisma.superAdmin.update({
-                where: { id },
-                data: {
-                    status: action === 'deactivate'
-                        ? master_client_1.SuperAdminStatus.DEACTIVATED
-                        : master_client_1.SuperAdminStatus.ACTIVE,
-                },
+            await this.prisma.db.orm.public.SuperAdmin.where({
+                id,
+            }).update({
+                status: action === 'deactivate' ? 'DEACTIVATED' : 'ACTIVE',
             });
         }
         this.logger.log(`AUDIT super-admin-${action} id=${id} by=${primary.id}`);

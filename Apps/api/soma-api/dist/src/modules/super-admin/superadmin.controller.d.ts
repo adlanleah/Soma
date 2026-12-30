@@ -11,13 +11,13 @@ export declare class SuperAdminController {
         tempPassword: string;
     }>;
     list(caller: jwtPayload.JwtPayload): Promise<{
-        name: string;
         id: string;
+        name: string;
         email: string;
-        status: import(".prisma/master-client/client").$Enums.SuperAdminStatus;
-        createdAt: Date;
         isPrimary: boolean;
+        status: "ACTIVE" | "DEACTIVATED";
         mustChangePassword: boolean;
+        createdAt: Date;
     }[]>;
     deactivate(caller: jwtPayload.JwtPayload, id: string): Promise<{
         id: string;

@@ -48,6 +48,7 @@ const jwt_1 = require("@nestjs/jwt");
 const bcrypt = __importStar(require("bcrypt"));
 const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
 const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
+const node_crypto_1 = require("node:crypto");
 let AuthService = class AuthService {
     masterPrisma;
     tenantConnection;
@@ -57,23 +58,95 @@ let AuthService = class AuthService {
         this.tenantConnection = tenantConnection;
         this.jwtService = jwtService;
     }
-    async login(dto) {
-        const school = await this.masterPrisma.school.findUnique({
-            where: { schoolCode: dto.schoolCode },
+    async activateAccount(dto) {
+        const schoolCode = dto.schoolCode.trim().toUpperCase();
+        const school = await this.masterPrisma.db.orm.public.School.where({
+            schoolCode,
+        }).first();
+        if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+            throw new common_1.UnauthorizedException('Invalid or expired activation invitation.');
+        }
+        const tokenHash = (0, node_crypto_1.createHash)('sha256').update(dto.token).digest('hex');
+        const tenant = await this.tenantConnection.getClient({
+            dbName: school.dbName,
         });
+        const invitation = await tenant.orm.public.UserInvitation.where({
+            tokenHash,
+        }).first();
+        if (!invitation ||
+            invitation.usedAt !== null ||
+            new Date(invitation.expiresAt).getTime() <= Date.now()) {
+            throw new common_1.UnauthorizedException('Invalid or expired activation invitation.');
+        }
+        const user = await tenant.orm.public.User.whereUnique({
+            id: invitation.userId,
+        }).first();
+        if (!user || user.status !== 'pending' || user.role !== 'ADMIN') {
+            throw new common_1.UnauthorizedException('Invalid or expired activation invitation.');
+        }
+        const adminProfile = await tenant.orm.public.AdminProfile.where({
+            userId: user.id,
+        }).first();
+        if (!adminProfile || adminProfile.adminLevel !== 'PRINCIPAL') {
+            throw new common_1.UnauthorizedException('Invalid or expired activation invitation.');
+        }
+        const passwordHash = await bcrypt.hash(dto.password, 12);
+        const now = new Date();
+        await tenant.transaction(async (tx) => {
+            const consumedCount = await tx.orm.public.UserInvitation.where({
+                id: invitation.id,
+                usedAt: null,
+            }).updateAndCount({ usedAt: now });
+            if (consumedCount !== 1) {
+                throw new common_1.UnauthorizedException('This activation invitation has already been used.');
+            }
+            const activatedUser = await tx.orm.public.User.where({
+                id: user.id,
+                status: 'pending',
+                role: 'ADMIN',
+            }).update({
+                passwordHash,
+                status: 'active',
+            });
+            if (!activatedUser) {
+                throw new common_1.UnauthorizedException('This account cannot be activated.');
+            }
+        });
+        return {
+            message: 'Account activated successfully. You can now sign in.',
+            user: {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                email: user.email,
+                role: user.role,
+                adminLevel: adminProfile.adminLevel,
+            },
+            school: {
+                name: school.name,
+                schoolCode: school.schoolCode,
+            },
+        };
+    }
+    async login(dto) {
+        const school = await this.masterPrisma.db.orm.public.School.where({
+            schoolCode: dto.schoolCode,
+        }).first();
         if (!school || school.status !== 'ACTIVE' || !school.dbName) {
             throw new common_1.UnauthorizedException('Invalid school code or school is not active');
         }
-        const tenantClient = this.tenantConnection.getClient({
+        const tenantClient = await this.tenantConnection.getClient({
             dbName: school.dbName,
         });
-        const user = await tenantClient.user.findUnique({
-            where: { email: dto.email },
-            include: { adminProfile: true },
-        });
+        const user = await tenantClient.orm.public.User.where({
+            email: dto.email,
+        }).first();
         if (!user) {
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
+        const adminProfile = await tenantClient.orm.public.AdminProfile.where({
+            userId: user.id,
+        }).first();
         const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
         if (!passwordValid) {
             throw new common_1.UnauthorizedException('Invalid credentials');
@@ -85,7 +158,7 @@ let AuthService = class AuthService {
             sub: user.id,
             email: user.email,
             role: user.role,
-            adminLevel: user.adminProfile?.adminLevel,
+            adminLevel: adminProfile?.adminLevel,
             schoolCode: school.schoolCode,
             dbName: school.dbName,
         };
@@ -104,7 +177,7 @@ let AuthService = class AuthService {
                 lastName: user.lastName,
                 email: user.email,
                 role: user.role,
-                adminLevel: user.adminProfile?.adminLevel ?? null,
+                adminLevel: adminProfile?.adminLevel ?? null,
             },
             school: {
                 name: school.name,
@@ -114,9 +187,9 @@ let AuthService = class AuthService {
     }
     async validateUserFromPayload(payload) {
         if (payload.role === 'SUPER_ADMIN') {
-            const superAdmin = await this.masterPrisma.superAdmin.findUnique({
-                where: { id: payload.sub },
-            });
+            const superAdmin = await this.masterPrisma.db.orm.public.SuperAdmin.whereUnique({
+                id: payload.sub,
+            }).first();
             if (!superAdmin ||
                 superAdmin.status !== 'ACTIVE' ||
                 superAdmin.email !== payload.email) {
@@ -127,24 +200,28 @@ let AuthService = class AuthService {
         if (!payload.schoolCode) {
             throw new common_1.UnauthorizedException('Invalid token payload');
         }
-        const school = await this.masterPrisma.school.findUnique({
-            where: { schoolCode: payload.schoolCode },
-        });
+        const school = await this.masterPrisma.db.orm.public.School.where({
+            schoolCode: payload.schoolCode,
+        }).first();
         if (!school || school.status !== 'ACTIVE' || !school.dbName) {
             throw new common_1.UnauthorizedException('School no longer valid');
         }
-        const tenantClient = this.tenantConnection.getClient({
+        const tenantClient = await this.tenantConnection.getClient({
             dbName: school.dbName,
         });
-        const user = await tenantClient.user.findUnique({
-            where: { id: payload.sub },
-            include: { adminProfile: true },
-        });
+        const user = await tenantClient.orm.public.User.whereUnique({
+            id: payload.sub,
+        }).first();
+        const adminProfile = user
+            ? await tenantClient.orm.public.AdminProfile.where({
+                userId: user.id,
+            }).first()
+            : null;
         if (!user ||
             user.status !== 'active' ||
             user.email !== payload.email ||
             user.role !== payload.role ||
-            user.adminProfile?.adminLevel !== payload.adminLevel) {
+            adminProfile?.adminLevel !== payload.adminLevel) {
             throw new common_1.UnauthorizedException('User no longer valid');
         }
         return {
@@ -154,9 +231,9 @@ let AuthService = class AuthService {
     }
     async getProfile(payload) {
         if (payload.role === 'SUPER_ADMIN') {
-            const sa = await this.masterPrisma.superAdmin.findUnique({
-                where: { id: payload.sub },
-            });
+            const sa = await this.masterPrisma.db.orm.public.SuperAdmin.whereUnique({
+                id: payload.sub,
+            }).first();
             if (!sa || sa.status !== 'ACTIVE' || sa.email !== payload.email) {
                 throw new common_1.UnauthorizedException('User no longer valid');
             }
@@ -176,24 +253,28 @@ let AuthService = class AuthService {
         if (!payload.schoolCode) {
             throw new common_1.UnauthorizedException('Invalid token payload');
         }
-        const school = await this.masterPrisma.school.findUnique({
-            where: { schoolCode: payload.schoolCode },
-        });
+        const school = await this.masterPrisma.db.orm.public.School.where({
+            schoolCode: payload.schoolCode,
+        }).first();
         if (!school || school.status !== 'ACTIVE' || !school.dbName) {
             throw new common_1.UnauthorizedException('School no longer valid');
         }
-        const tenantClient = this.tenantConnection.getClient({
+        const tenantClient = await this.tenantConnection.getClient({
             dbName: school.dbName,
         });
-        const user = await tenantClient.user.findUnique({
-            where: { id: payload.sub },
-            include: { adminProfile: true },
-        });
+        const user = await tenantClient.orm.public.User.whereUnique({
+            id: payload.sub,
+        }).first();
+        const adminProfile = user
+            ? await tenantClient.orm.public.AdminProfile.where({
+                userId: user.id,
+            }).first()
+            : null;
         if (!user ||
             user.status !== 'active' ||
             user.email !== payload.email ||
             user.role !== payload.role ||
-            user.adminProfile?.adminLevel !== payload.adminLevel) {
+            adminProfile?.adminLevel !== payload.adminLevel) {
             throw new common_1.UnauthorizedException('User no longer valid');
         }
         return {
@@ -203,7 +284,7 @@ let AuthService = class AuthService {
                 lastName: user.lastName,
                 email: user.email,
                 role: user.role,
-                adminLevel: user.adminProfile?.adminLevel ?? null,
+                adminLevel: adminProfile?.adminLevel ?? null,
             },
             school: {
                 name: school.name,
@@ -212,11 +293,9 @@ let AuthService = class AuthService {
         };
     }
     async superAdminLogin(dto) {
-        const superAdmin = await this.masterPrisma.superAdmin.findUnique({
-            where: {
-                email: dto.email.trim().toLowerCase(),
-            },
-        });
+        const superAdmin = await this.masterPrisma.db.orm.public.SuperAdmin.where({
+            email: dto.email.trim().toLowerCase(),
+        }).first();
         if (!superAdmin) {
             throw new common_1.UnauthorizedException('Invalid credentials');
         }

@@ -3,67 +3,64 @@ import { TenantConnectionService } from '../../database/tenant-connection/tenant
 import { JwtPayload } from '../../common/interfaces/jwt-payload';
 import { CreateCohortDto } from './dto/create-cohort.dto';
 export declare class CohortsService {
-    private masterPrisma;
-    private tenantConnection;
+    private readonly masterPrisma;
+    private readonly tenantConnection;
     constructor(masterPrisma: MasterPrismaService, tenantConnection: TenantConnectionService);
     private getTenantClient;
     create(admin: JwtPayload, dto: CreateCohortDto): Promise<{
-        name: string;
         id: string;
+        name: string;
         createdAt: Date;
         endDate: Date;
     }>;
-    findAll(admin: JwtPayload): Promise<({
+    findAll(admin: JwtPayload): Promise<{
         students: {
             id: string;
             userId: string;
+            classId: string | null;
             grade: string;
             ageGroup: string;
             studentCode: string;
-            classId: string | null;
         }[];
         courses: {
-            name: string;
             id: string;
-            description: string | null;
+            name: string;
             cohortId: string | null;
+            description: string | null;
         }[];
-    } & {
-        name: string;
         id: string;
+        name: string;
         createdAt: Date;
         endDate: Date;
-    })[]>;
+    }[]>;
     findOne(admin: JwtPayload, id: string): Promise<{
-        students: ({
+        students: {
             user: {
                 id: string;
-                firstName: string;
-                lastName: string;
-                email: string;
-                passwordHash: string;
-                role: import(".prisma/tenant-client/client").$Enums.UserRole;
                 status: string;
+                email: string;
                 createdAt: Date;
                 updatedAt: Date;
-            };
-        } & {
+                passwordHash: string;
+                role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
+                firstName: string;
+                lastName: string;
+            } | null;
             id: string;
             userId: string;
+            classId: string | null;
             grade: string;
             ageGroup: string;
             studentCode: string;
-            classId: string | null;
-        })[];
-        courses: {
-            name: string;
-            id: string;
-            description: string | null;
-            cohortId: string | null;
         }[];
-    } & {
-        name: string;
+        courses: {
+            id: string;
+            name: string;
+            cohortId: string | null;
+            description: string | null;
+        }[];
         id: string;
+        name: string;
         createdAt: Date;
         endDate: Date;
     }>;

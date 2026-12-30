@@ -54,10 +54,14 @@ const super_admin_login_dto_1 = require("./dto/super-admin-login.dto");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const public_decorator_1 = require("../../common/decorators/public.decorator");
 const jwtPayload = __importStar(require("../../common/interfaces/jwt-payload"));
+const activate_account_dto_1 = require("./dto/activate-account.dto");
 let AuthController = class AuthController {
     authService;
     constructor(authService) {
         this.authService = authService;
+    }
+    activateAccount(dto) {
+        return this.authService.activateAccount(dto);
     }
     login(dto) {
         return this.authService.login(dto);
@@ -70,6 +74,15 @@ let AuthController = class AuthController {
     }
 };
 exports.AuthController = AuthController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60000 } }),
+    (0, common_1.Post)('activate'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [activate_account_dto_1.ActivateAccountDto]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "activateAccount", null);
 __decorate([
     (0, public_decorator_1.Public)(),
     (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60000 } }),

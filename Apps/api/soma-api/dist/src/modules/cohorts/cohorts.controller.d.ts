@@ -5,62 +5,59 @@ export declare class CohortsController {
     private cohortsService;
     constructor(cohortsService: CohortsService);
     create(admin: jwtPayload.JwtPayload, dto: CreateCohortDto): Promise<{
-        name: string;
         id: string;
+        name: string;
         createdAt: Date;
         endDate: Date;
     }>;
-    findAll(user: jwtPayload.JwtPayload): Promise<({
+    findAll(user: jwtPayload.JwtPayload): Promise<{
         students: {
             id: string;
             userId: string;
+            classId: string | null;
             grade: string;
             ageGroup: string;
             studentCode: string;
-            classId: string | null;
         }[];
         courses: {
-            name: string;
             id: string;
-            description: string | null;
+            name: string;
             cohortId: string | null;
+            description: string | null;
         }[];
-    } & {
-        name: string;
         id: string;
+        name: string;
         createdAt: Date;
         endDate: Date;
-    })[]>;
+    }[]>;
     findOne(user: jwtPayload.JwtPayload, id: string): Promise<{
-        students: ({
+        students: {
             user: {
                 id: string;
-                firstName: string;
-                lastName: string;
-                email: string;
-                passwordHash: string;
-                role: import(".prisma/tenant-client/client").$Enums.UserRole;
                 status: string;
+                email: string;
                 createdAt: Date;
                 updatedAt: Date;
-            };
-        } & {
+                passwordHash: string;
+                role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
+                firstName: string;
+                lastName: string;
+            } | null;
             id: string;
             userId: string;
+            classId: string | null;
             grade: string;
             ageGroup: string;
             studentCode: string;
-            classId: string | null;
-        })[];
-        courses: {
-            name: string;
-            id: string;
-            description: string | null;
-            cohortId: string | null;
         }[];
-    } & {
-        name: string;
+        courses: {
+            id: string;
+            name: string;
+            cohortId: string | null;
+            description: string | null;
+        }[];
         id: string;
+        name: string;
         createdAt: Date;
         endDate: Date;
     }>;

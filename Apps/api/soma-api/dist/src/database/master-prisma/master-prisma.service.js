@@ -8,30 +8,43 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+var MasterPrismaService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MasterPrismaService = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
-const master_client_1 = require(".prisma/master-client");
-const adapter_pg_1 = require("@prisma/adapter-pg");
-let MasterPrismaService = class MasterPrismaService extends master_client_1.PrismaClient {
+const contract_json_1 = __importDefault(require("../../prisma/master/contract.json"));
+const prisma_runtime_1 = require("../prisma-runtime/prisma-runtime");
+let MasterPrismaService = MasterPrismaService_1 = class MasterPrismaService {
     config;
+    logger = new common_1.Logger(MasterPrismaService_1.name);
+    client;
     constructor(config) {
-        const adapter = new adapter_pg_1.PrismaPg({
-            connectionString: config.getOrThrow('DATABASE_URL'),
-        });
-        super({ adapter });
         this.config = config;
     }
+    async initializeClient() {
+        const connectionUrl = this.config.getOrThrow('DATABASE_URL');
+        return (0, prisma_runtime_1.createPrismaRuntime)(contract_json_1.default, connectionUrl);
+    }
     async onModuleInit() {
-        await this.$connect();
+        this.client = await this.initializeClient();
+        this.logger.log('Master database connection established.');
     }
     async onModuleDestroy() {
-        await this.$disconnect();
+        if (!this.client)
+            return;
+        await this.client.close();
+        this.logger.log('Master database connection closed.');
+    }
+    get db() {
+        return this.client;
     }
 };
 exports.MasterPrismaService = MasterPrismaService;
-exports.MasterPrismaService = MasterPrismaService = __decorate([
+exports.MasterPrismaService = MasterPrismaService = MasterPrismaService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [config_1.ConfigService])
 ], MasterPrismaService);

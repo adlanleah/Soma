@@ -191,18 +191,19 @@ export class SchoolsService {
     const tokenHash = createHash('sha256').update(rawToken).digest('hex');
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
-    // Mark outstanding invitations as used before issuing a replacement.
-    await tenant.orm.public.UserInvitation.where({
-      userId: existingPrincipal.id,
-      usedAt: null,
-    }).updateAll({
-      usedAt: new Date(),
-    });
+    await tenant.transaction(async (tx) => {
+      await tx.orm.public.UserInvitation.where({
+        userId: existingPrincipal.id,
+        usedAt: null,
+      }).updateAll({
+        usedAt: new Date(),
+      });
 
-    await tenant.orm.public.UserInvitation.create({
-      userId: existingPrincipal.id,
-      tokenHash,
-      expiresAt,
+      await tx.orm.public.UserInvitation.create({
+        userId: existingPrincipal.id,
+        tokenHash,
+        expiresAt,
+      });
     });
 
     return {
@@ -212,6 +213,37 @@ export class SchoolsService {
         expiresAt,
       },
     };
+  }
+
+  // PROVISIONING FAILURE HANDLER
+
+  private async handleProvisioningFailure(
+    schoolId: string,
+    schoolName: string,
+    operation: 'creation' | 'recovery',
+    error: unknown,
+  ): Promise<void> {
+    this.logger.error(
+      `School ${operation} failed for ${schoolName}`,
+      error instanceof Error ? error.stack : String(error),
+    );
+
+    try {
+      const suspended = await this.masterPrisma.db.orm.public.School.where({
+        id: schoolId,
+      }).update({
+        status: 'SUSPENDED',
+      });
+
+      if (!suspended) {
+        throw new Error('School record could not be updated to SUSPENDED.');
+      }
+    } catch (statusError) {
+      this.logger.error(
+        `Failed to mark school ${schoolName} as SUSPENDED after ${operation} failure.`,
+        statusError instanceof Error ? statusError.stack : String(statusError),
+      );
+    }
   }
 
   // CREATE SCHOOL
@@ -328,16 +360,12 @@ export class SchoolsService {
           : null,
       };
     } catch (error) {
-      this.logger.error(
-        `School setup failed for ${school.name}`,
-        error instanceof Error ? error.stack : String(error),
+      await this.handleProvisioningFailure(
+        school.id,
+        school.name,
+        'creation',
+        error,
       );
-
-      await this.masterPrisma.db.orm.public.School.where({
-        id: school.id,
-      }).update({
-        status: 'SUSPENDED',
-      });
 
       if (error instanceof ConflictException) {
         throw error;
@@ -418,20 +446,16 @@ export class SchoolsService {
           : null,
       };
     } catch (error) {
+      await this.handleProvisioningFailure(
+        school.id,
+        school.name,
+        'recovery',
+        error,
+      );
+
       if (error instanceof ConflictException) {
         throw error;
       }
-
-      this.logger.error(
-        `School recovery failed for ${school.name}`,
-        error instanceof Error ? error.stack : String(error),
-      );
-
-      await this.masterPrisma.db.orm.public.School.where({
-        id: school.id,
-      }).update({
-        status: 'SUSPENDED',
-      });
 
       throw new ServiceUnavailableException(
         'School recovery failed. The existing school and tenant data have been preserved.',

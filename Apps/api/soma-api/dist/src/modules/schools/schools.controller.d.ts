@@ -7,8 +7,8 @@ export declare class SchoolsController {
         id: string;
         name: string;
         schoolCode: string;
-        plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         admin: {
             firstName: string;
             lastName: string;
@@ -24,27 +24,27 @@ export declare class SchoolsController {
         } | null;
     }>;
     findAll(): Promise<{
-        name: string;
         id: string;
-        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
-        createdAt: Date;
-        updatedAt: Date;
-        dbName: string | null;
-        schoolCode: string;
-        slug: string;
-        emailPrefix: string;
-        country: string;
-        city: string;
         address: string;
+        city: string;
+        country: string;
+        name: string;
         phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED";
         website: string | null;
-        plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
-        tenancyMode: import(".prisma/master-client/client").$Enums.TenancyMode;
-        schemaName: string;
+        adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
-        adminEmail: string;
         adminPhone: string;
+        createdAt: Date;
+        dbName: string | null;
+        emailPrefix: string;
+        schemaName: string;
+        schoolCode: string;
+        tenancyMode: "SCHEMA" | "DATABASE";
+        updatedAt: Date;
     }[]>;
     getDashboardSummary(): Promise<{
         provisionedSchoolDatabases: number;
@@ -64,8 +64,8 @@ export declare class SchoolsController {
         id: string;
         name: string;
         schoolCode: string;
-        status: import(".prisma/master-client/client").$Enums.SchoolStatus;
-        plan: import(".prisma/master-client/client").$Enums.SchoolPlan;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED";
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
         admin: {
             firstName: string;
             lastName: string;

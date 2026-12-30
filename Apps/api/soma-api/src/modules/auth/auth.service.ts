@@ -9,6 +9,9 @@ import { LoginDto } from './dto/login.dto';
 import { SuperAdminLoginDto } from './dto/super-admin-login.dto';
 import { JwtPayload } from '../../common/interfaces/jwt-payload';
 
+import { createHash } from 'node:crypto';
+import { ActivateAccountDto } from './dto/activate-account.dto';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -16,6 +19,111 @@ export class AuthService {
     private tenantConnection: TenantConnectionService,
     private jwtService: JwtService,
   ) {}
+
+  async activateAccount(dto: ActivateAccountDto) {
+    const schoolCode = dto.schoolCode.trim().toUpperCase();
+
+    // 1. Confirm that the school exists and is active.
+    const school = await this.masterPrisma.db.orm.public.School.where({
+      schoolCode,
+    }).first();
+
+    if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+      throw new UnauthorizedException(
+        'Invalid or expired activation invitation.',
+      );
+    }
+
+    // 2. Hash the supplied token to match the stored invitation hash.
+    const tokenHash = createHash('sha256').update(dto.token).digest('hex');
+
+    const tenant = await this.tenantConnection.getClient({
+      dbName: school.dbName,
+    });
+
+    // 3. Find and validate the invitation.
+    const invitation = await tenant.orm.public.UserInvitation.where({
+      tokenHash,
+    }).first();
+
+    if (
+      !invitation ||
+      invitation.usedAt !== null ||
+      new Date(invitation.expiresAt).getTime() <= Date.now()
+    ) {
+      throw new UnauthorizedException(
+        'Invalid or expired activation invitation.',
+      );
+    }
+
+    // 4. Confirm that the invitation belongs to a pending principal.
+    const user = await tenant.orm.public.User.whereUnique({
+      id: invitation.userId,
+    }).first();
+
+    if (!user || user.status !== 'pending' || user.role !== 'ADMIN') {
+      throw new UnauthorizedException(
+        'Invalid or expired activation invitation.',
+      );
+    }
+
+    const adminProfile = await tenant.orm.public.AdminProfile.where({
+      userId: user.id,
+    }).first();
+
+    if (!adminProfile || adminProfile.adminLevel !== 'PRINCIPAL') {
+      throw new UnauthorizedException(
+        'Invalid or expired activation invitation.',
+      );
+    }
+
+    // 5. Hash the new password.
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const now = new Date();
+
+    // 6. Consume the invitation and activate the account atomically.
+    await tenant.transaction(async (tx) => {
+      const consumedCount = await tx.orm.public.UserInvitation.where({
+        id: invitation.id,
+        usedAt: null,
+      }).updateAndCount({ usedAt: now });
+
+      if (consumedCount !== 1) {
+        throw new UnauthorizedException(
+          'This activation invitation has already been used.',
+        );
+      }
+
+      const activatedUser = await tx.orm.public.User.where({
+        id: user.id,
+        status: 'pending',
+        role: 'ADMIN',
+      }).update({
+        passwordHash,
+        status: 'active',
+      });
+
+      if (!activatedUser) {
+        throw new UnauthorizedException('This account cannot be activated.');
+      }
+    });
+
+    return {
+      message: 'Account activated successfully. You can now sign in.',
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        role: user.role,
+        adminLevel: adminProfile.adminLevel,
+      },
+      school: {
+        name: school.name,
+        schoolCode: school.schoolCode,
+      },
+    };
+  }
 
   async login(dto: LoginDto) {
     // 1. Find the school in the master database.

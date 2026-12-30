@@ -7,9 +7,9 @@ import { CreateStudentDto } from './dto/create-student.dto';
 import { CreateParentDto } from './dto/create-parent.dto';
 import { BulkImportDto } from './dto/bulk-import.dto';
 export declare class UsersService {
-    private masterPrisma;
-    private tenantConnection;
-    private emailService;
+    private readonly masterPrisma;
+    private readonly tenantConnection;
+    private readonly emailService;
     constructor(masterPrisma: MasterPrismaService, tenantConnection: TenantConnectionService, emailService: EmailService);
     private getSchool;
     createTeacher(admin: JwtPayload, dto: CreateTeacherDto): Promise<{
@@ -17,7 +17,7 @@ export declare class UsersService {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
     }>;
     createStudent(admin: JwtPayload, dto: CreateStudentDto): Promise<{
@@ -25,7 +25,7 @@ export declare class UsersService {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
         studentCode: string;
     }>;
@@ -34,7 +34,7 @@ export declare class UsersService {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
         linkedStudent: {
             id: string;
@@ -58,13 +58,9 @@ export declare class UsersService {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
         createdAt: Date;
-        adminProfile: {
-            adminLevel: import(".prisma/tenant-client/client").$Enums.AdminLevel;
-            title: string | null;
-        } | null;
         studentProfile: {
             grade: string;
             ageGroup: string;
@@ -73,6 +69,10 @@ export declare class UsersService {
         } | null;
         teacherProfile: {
             id: string;
+        } | null;
+        adminProfile: {
+            adminLevel: "PRINCIPAL" | "STAFF" | "ACADEMIC";
+            title: string | null;
         } | null;
     }[]>;
 }

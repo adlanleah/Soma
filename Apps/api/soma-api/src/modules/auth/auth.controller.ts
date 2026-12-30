@@ -6,10 +6,18 @@ import { SuperAdminLoginDto } from './dto/super-admin-login.dto';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import * as jwtPayload from '../../common/interfaces/jwt-payload';
+import { ActivateAccountDto } from './dto/activate-account.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('activate')
+  activateAccount(@Body() dto: ActivateAccountDto) {
+    return this.authService.activateAccount(dto);
+  }
 
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })

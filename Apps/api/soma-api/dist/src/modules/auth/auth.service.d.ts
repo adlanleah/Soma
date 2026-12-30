@@ -4,11 +4,27 @@ import { TenantConnectionService } from '../../database/tenant-connection/tenant
 import { LoginDto } from './dto/login.dto';
 import { SuperAdminLoginDto } from './dto/super-admin-login.dto';
 import { JwtPayload } from '../../common/interfaces/jwt-payload';
+import { ActivateAccountDto } from './dto/activate-account.dto';
 export declare class AuthService {
     private masterPrisma;
     private tenantConnection;
     private jwtService;
     constructor(masterPrisma: MasterPrismaService, tenantConnection: TenantConnectionService, jwtService: JwtService);
+    activateAccount(dto: ActivateAccountDto): Promise<{
+        message: string;
+        user: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: string;
+            role: "ADMIN";
+            adminLevel: "PRINCIPAL";
+        };
+        school: {
+            name: string;
+            schoolCode: string;
+        };
+    }>;
     login(dto: LoginDto): Promise<{
         accessToken: string;
         refreshToken: string;
@@ -17,8 +33,8 @@ export declare class AuthService {
             firstName: string;
             lastName: string;
             email: string;
-            role: import(".prisma/tenant-client/client").$Enums.UserRole;
-            adminLevel: import(".prisma/tenant-client/client").$Enums.AdminLevel | null;
+            role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
+            adminLevel: "PRINCIPAL" | "STAFF" | "ACADEMIC" | null;
         };
         school: {
             name: string;
@@ -42,8 +58,8 @@ export declare class AuthService {
             firstName: string;
             lastName: string;
             email: string;
-            role: import(".prisma/tenant-client/client").$Enums.UserRole;
-            adminLevel: import(".prisma/tenant-client/client").$Enums.AdminLevel | null;
+            role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
+            adminLevel: "PRINCIPAL" | "STAFF" | "ACADEMIC" | null;
         };
         school: {
             name: string;

@@ -41,6 +41,9 @@ var __importStar = (this && this.__importStar) || (function () {
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 var SchoolProvisionerService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SchoolProvisionerService = void 0;
@@ -49,6 +52,7 @@ const config_1 = require("@nestjs/config");
 const pg_1 = require("pg");
 const child_process_1 = require("child_process");
 const path = __importStar(require("path"));
+const contract_json_1 = __importDefault(require("../../../prisma/tenant/contract.json"));
 let SchoolProvisionerService = SchoolProvisionerService_1 = class SchoolProvisionerService {
     config;
     logger = new common_1.Logger(SchoolProvisionerService_1.name);
@@ -62,41 +66,135 @@ let SchoolProvisionerService = SchoolProvisionerService_1 = class SchoolProvisio
     }
     async provisionDatabase(dbName) {
         this.assertSafeIdentifier(dbName);
-        const client = new pg_1.Client({
-            connectionString: this.config.get('POSTGRES_ADMIN_URL'),
+        const adminClient = new pg_1.Client({
+            connectionString: this.config.getOrThrow('POSTGRES_ADMIN_URL'),
         });
-        await client.connect();
+        let databaseCreated = false;
+        await adminClient.connect();
         try {
-            const exists = await client.query(`SELECT 1 FROM pg_database WHERE datname = $1`, [dbName]);
-            if (exists.rowCount === 0) {
-                await client.query(`CREATE DATABASE "${dbName}"`);
-                this.logger.log(`Database "${dbName}" created`);
+            const result = await adminClient.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
+            if (result.rowCount === 0) {
+                await adminClient.query(`CREATE DATABASE "${dbName}"`);
+                databaseCreated = true;
+                this.logger.log(`Database "${dbName}" created.`);
             }
             else {
-                this.logger.log(`Database "${dbName}" already exists`);
+                this.logger.log(`Database "${dbName}" already exists. Checking migration status.`);
             }
         }
         finally {
-            await client.end();
+            await adminClient.end();
         }
-        this.runTenantMigrations(dbName);
+        const tenantUrl = this.buildTenantUrl(dbName);
+        if (databaseCreated) {
+            await this.initializeNewDatabase(dbName, tenantUrl);
+            return;
+        }
+        await this.verifyExistingDatabase(dbName, tenantUrl);
     }
-    runTenantMigrations(dbName) {
-        const host = this.config.get('POSTGRES_HOST');
-        const port = this.config.get('POSTGRES_PORT');
-        const user = this.config.get('POSTGRES_USER');
-        const pass = this.config.get('POSTGRES_PASSWORD');
-        const tenantUrl = `postgresql://${user}:${pass}@${host}:${port}/${dbName}`;
-        const schemaPath = path.join(process.cwd(), 'prisma/tenant/schema.prisma');
-        const configPath = path.join(process.cwd(), 'prisma.tenant.config.ts');
-        this.logger.log(`Running tenant migrations for ${dbName}`);
-        (0, child_process_1.execSync)(`npx prisma db push --schema="${schemaPath}" --config="${configPath}"`, {
-            env: {
-                ...process.env,
-                TENANT_DATABASE_URL: tenantUrl,
-            },
-            stdio: 'inherit',
+    buildTenantUrl(dbName) {
+        const host = this.config.getOrThrow('POSTGRES_HOST');
+        const port = this.config.getOrThrow('POSTGRES_PORT');
+        const user = this.config.getOrThrow('POSTGRES_USER');
+        const password = this.config.getOrThrow('POSTGRES_PASSWORD');
+        return new URL(`postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${dbName}`).toString();
+    }
+    getPrismaCliPath() {
+        return path.join(process.cwd(), 'node_modules', 'prisma', 'dist', 'prisma.js');
+    }
+    getPrismaConfigPath() {
+        return path.join(process.cwd(), 'prisma.tenant.config.ts');
+    }
+    async runPrismaCommand(args, tenantUrl) {
+        const result = await new Promise((resolve, reject) => {
+            const child = (0, child_process_1.spawn)(process.execPath, [this.getPrismaCliPath(), ...args], {
+                cwd: process.cwd(),
+                env: {
+                    ...process.env,
+                    TENANT_DATABASE_URL: tenantUrl,
+                },
+                windowsHide: true,
+                stdio: ['ignore', 'pipe', 'pipe'],
+            });
+            let stdout = '';
+            let stderr = '';
+            child.stdout.setEncoding('utf8');
+            child.stderr.setEncoding('utf8');
+            child.stdout.on('data', (chunk) => {
+                stdout += chunk;
+            });
+            child.stderr.on('data', (chunk) => {
+                stderr += chunk;
+            });
+            child.once('error', (error) => {
+                reject(new Error(`Could not start Prisma CLI: ${error.message}`));
+            });
+            child.once('close', (code, signal) => {
+                if (code === 0) {
+                    resolve({ stdout, stderr });
+                    return;
+                }
+                reject(new Error([
+                    `Prisma command failed.`,
+                    `Exit code: ${code}.`,
+                    `Signal: ${signal}.`,
+                    stdout,
+                    stderr,
+                ]
+                    .filter(Boolean)
+                    .join('\n')));
+            });
         });
+        return result;
+    }
+    async getLatestMigrationTarget(tenantUrl) {
+        const result = await this.runPrismaCommand(['migration', 'list', '--config', this.getPrismaConfigPath()], tenantUrl);
+        const migrationHashes = [
+            ...result.stdout.matchAll(/^\s*app\s+\S+\s+([a-f0-9]{64})\s+\d+\s*$/gim),
+        ];
+        const latestMigration = migrationHashes[migrationHashes.length - 1];
+        if (!latestMigration) {
+            throw new Error('Could not determine the latest tenant migration target.');
+        }
+        return latestMigration[1];
+    }
+    async initializeNewDatabase(dbName, tenantUrl) {
+        this.logger.log(`Initializing new tenant database "${dbName}".`);
+        const target = await this.getLatestMigrationTarget(tenantUrl);
+        await this.runPrismaCommand([
+            'db',
+            'migrate',
+            '--to',
+            target,
+            '--config',
+            this.getPrismaConfigPath(),
+            '--no-advance-ref',
+        ], tenantUrl);
+        this.logger.log(`Tenant migrations successfully applied to "${dbName}".`);
+    }
+    async verifyExistingDatabase(dbName, tenantUrl) {
+        this.logger.log(`Checking existing tenant database "${dbName}".`);
+        const result = await this.runPrismaCommand(['migration', 'status', '--config', this.getPrismaConfigPath()], tenantUrl);
+        const output = `${result.stdout}\n${result.stderr}`.replace(/\u001b\[[0-9;]*m/g, '');
+        const expectedHash = contract_json_1.default.storage.storageHash;
+        const signatureMatch = output.match(/\b([a-f0-9]{7})\s+@contract\s+@db\b/i);
+        const hasMatchingSignature = signatureMatch?.[1] === expectedHash.slice(0, 7);
+        const latestMigrationTarget = await this.getLatestMigrationTarget(tenantUrl);
+        const hasExpectedMigrationTarget = latestMigrationTarget === expectedHash;
+        const isUpToDate = output.includes('✔ Up to date');
+        if (!hasMatchingSignature || !hasExpectedMigrationTarget || !isUpToDate) {
+            throw new Error([
+                `Existing tenant database "${dbName}" was not modified.`,
+                `Its migration status is not safe for automatic provisioning.`,
+                `Expected contract hash: ${expectedHash}`,
+                `Reported contract signature: ${signatureMatch?.[1] ?? 'missing'}`,
+                `Latest migration target: ${latestMigrationTarget}`,
+                'The database may be unsigned, have a different contract, or have pending migrations.',
+                'Manual inspection and migration adoption are required.',
+                output,
+            ].join('\n'));
+        }
+        this.logger.log(`Tenant database "${dbName}" has the expected contract and is up to date.`);
     }
 };
 exports.SchoolProvisionerService = SchoolProvisionerService;

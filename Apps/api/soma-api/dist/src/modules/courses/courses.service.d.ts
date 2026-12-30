@@ -3,27 +3,26 @@ import { TenantConnectionService } from '../../database/tenant-connection/tenant
 import { JwtPayload } from '../../common/interfaces/jwt-payload';
 import { CreateCourseDto } from './dto/create-course.dto';
 export declare class CoursesService {
-    private masterPrisma;
-    private tenantConnection;
+    private readonly masterPrisma;
+    private readonly tenantConnection;
     constructor(masterPrisma: MasterPrismaService, tenantConnection: TenantConnectionService);
     private getTenantClient;
     create(admin: JwtPayload, dto: CreateCourseDto): Promise<{
-        name: string;
         id: string;
-        description: string | null;
+        name: string;
         cohortId: string | null;
+        description: string | null;
     }>;
-    findAll(admin: JwtPayload): Promise<({
+    findAll(admin: JwtPayload): Promise<{
         cohort: {
-            name: string;
             id: string;
+            name: string;
             createdAt: Date;
             endDate: Date;
         } | null;
-    } & {
-        name: string;
         id: string;
-        description: string | null;
+        name: string;
         cohortId: string | null;
-    })[]>;
+        description: string | null;
+    }[]>;
 }

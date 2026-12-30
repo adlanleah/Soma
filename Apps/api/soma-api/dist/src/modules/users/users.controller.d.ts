@@ -12,7 +12,7 @@ export declare class UsersController {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
     }>;
     createStudent(admin: jwtPayload.JwtPayload, dto: CreateStudentDto): Promise<{
@@ -20,7 +20,7 @@ export declare class UsersController {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
         studentCode: string;
     }>;
@@ -29,7 +29,7 @@ export declare class UsersController {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
         linkedStudent: {
             id: string;
@@ -42,13 +42,9 @@ export declare class UsersController {
         firstName: string;
         lastName: string;
         email: string;
-        role: import(".prisma/tenant-client/client").$Enums.UserRole;
+        role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
         status: string;
         createdAt: Date;
-        adminProfile: {
-            adminLevel: import(".prisma/tenant-client/client").$Enums.AdminLevel;
-            title: string | null;
-        } | null;
         studentProfile: {
             grade: string;
             ageGroup: string;
@@ -57,6 +53,10 @@ export declare class UsersController {
         } | null;
         teacherProfile: {
             id: string;
+        } | null;
+        adminProfile: {
+            adminLevel: "PRINCIPAL" | "STAFF" | "ACADEMIC";
+            title: string | null;
         } | null;
     }[]>;
     bulkImport(admin: jwtPayload.JwtPayload, dto: BulkImportDto): Promise<{

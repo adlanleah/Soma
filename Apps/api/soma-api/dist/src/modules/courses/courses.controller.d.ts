@@ -5,22 +5,21 @@ export declare class CoursesController {
     private coursesService;
     constructor(coursesService: CoursesService);
     create(admin: jwtPayload.JwtPayload, dto: CreateCourseDto): Promise<{
-        name: string;
         id: string;
-        description: string | null;
+        name: string;
         cohortId: string | null;
+        description: string | null;
     }>;
-    findAll(user: jwtPayload.JwtPayload): Promise<({
+    findAll(user: jwtPayload.JwtPayload): Promise<{
         cohort: {
-            name: string;
             id: string;
+            name: string;
             createdAt: Date;
             endDate: Date;
         } | null;
-    } & {
-        name: string;
         id: string;
-        description: string | null;
+        name: string;
         cohortId: string | null;
-    })[]>;
+        description: string | null;
+    }[]>;
 }
