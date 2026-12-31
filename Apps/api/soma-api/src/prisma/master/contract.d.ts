@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'b45d57801bb28df2a0d49084448b3d8d9e2ad5f80a999b469cddd5097d16c5a5'>;
+  StorageHashBase<'06e02d9e36c37e7829d1b1cc129327bfff38b86652345b72717a47c8635ff9e3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'54b0faba02cb112c0be37fc95762ee2d2990720febf27729e15c9dcc9e1e2325'>;
+  ExecutionHashBase<'950801858dff3196ff48c68817a84fd21e17304ce8e11a80d59ca04d33132dbe'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -352,6 +352,21 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_AuditLog = {
+    action: FieldOutputTypes['public']['AuditLog']['action'];
+    actorEmail: FieldOutputTypes['public']['AuditLog']['actorEmail'];
+    actorId: FieldOutputTypes['public']['AuditLog']['actorId'];
+    actorRole: FieldOutputTypes['public']['AuditLog']['actorRole'];
+    createdAt: FieldOutputTypes['public']['AuditLog']['createdAt'];
+    id: FieldOutputTypes['public']['AuditLog']['id'];
+    ipAddress: FieldOutputTypes['public']['AuditLog']['ipAddress'];
+    metadata: FieldOutputTypes['public']['AuditLog']['metadata'];
+    resource: FieldOutputTypes['public']['AuditLog']['resource'];
+    resourceId: FieldOutputTypes['public']['AuditLog']['resourceId'];
+    schoolCode: FieldOutputTypes['public']['AuditLog']['schoolCode'];
+    userAgent: FieldOutputTypes['public']['AuditLog']['userAgent'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_School = {
     address: FieldOutputTypes['public']['School']['address'];
     adminEmail: FieldOutputTypes['public']['School']['adminEmail'];
@@ -386,12 +401,14 @@ export namespace Models {
     name: FieldOutputTypes['public']['SuperAdmin']['name'];
     passwordHash: FieldOutputTypes['public']['SuperAdmin']['passwordHash'];
     status: FieldOutputTypes['public']['SuperAdmin']['status'];
+    tokenVersion: FieldOutputTypes['public']['SuperAdmin']['tokenVersion'];
     readonly [RelationKeys]?: never;
   };
 }
 
 export declare const models: {
   public: {
+    AuditLog: Models.public_AuditLog;
     School: Models.public_School;
     SuperAdmin: Models.public_SuperAdmin;
   };
@@ -415,6 +432,109 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly audit_logs: {
+              columns: {
+                readonly action: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actor_email: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actor_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actor_role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamp';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ip_address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly metadata: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly resource: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly resource_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly school_code: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly user_agent: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'audit_logs_action_created_at_idx';
+                  readonly columns: readonly ['action', 'created_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_logs_actor_id_created_at_idx';
+                  readonly columns: readonly ['actor_id', 'created_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_logs_created_at_idx';
+                  readonly columns: readonly ['created_at'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'audit_logs_school_code_created_at_idx';
+                  readonly columns: readonly ['school_code', 'created_at'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly schools: {
               columns: {
                 readonly address: {
@@ -664,6 +784,16 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly typeName: 'SuperAdminStatus' };
                   readonly many: false;
                 };
+                readonly token_version: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
@@ -705,6 +835,7 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly audit_logs: { readonly namespace: 'public' & NamespaceId; readonly model: 'AuditLog' };
     readonly schools: { readonly namespace: 'public' & NamespaceId; readonly model: 'School' };
     readonly super_admins: {
       readonly namespace: 'public' & NamespaceId;
@@ -715,6 +846,81 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly AuditLog: {
+            readonly fields: {
+              readonly action: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorEmail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorRole: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ipAddress: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly metadata: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly resource: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly resourceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly schoolCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userAgent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'audit_logs';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly action: { readonly column: 'action' };
+                readonly actorEmail: { readonly column: 'actor_email' };
+                readonly actorId: { readonly column: 'actor_id' };
+                readonly actorRole: { readonly column: 'actor_role' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly ipAddress: { readonly column: 'ip_address' };
+                readonly metadata: { readonly column: 'metadata' };
+                readonly resource: { readonly column: 'resource' };
+                readonly resourceId: { readonly column: 'resource_id' };
+                readonly schoolCode: { readonly column: 'school_code' };
+                readonly userAgent: { readonly column: 'user_agent' };
+              };
+            };
+          };
           readonly School: {
             readonly fields: {
               readonly address: {
@@ -897,6 +1103,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly typeName: 'SuperAdminStatus' };
                 };
               };
+              readonly tokenVersion: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -912,6 +1122,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly passwordHash: { readonly column: 'password_hash' };
                 readonly status: { readonly column: 'status' };
+                readonly tokenVersion: { readonly column: 'token_version' };
               };
             };
           };
@@ -946,6 +1157,26 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'audit_logs';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'audit_logs';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';

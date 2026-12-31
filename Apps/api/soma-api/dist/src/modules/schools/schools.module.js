@@ -11,11 +11,13 @@ const common_1 = require("@nestjs/common");
 const schools_service_1 = require("./schools.service");
 const schools_controller_1 = require("./schools.controller");
 const school_provisioner_service_1 = require("./school-provisioner/school-provisioner.service");
+const email_module_1 = require("../notifications/email/email.module");
 let SchoolsModule = class SchoolsModule {
 };
 exports.SchoolsModule = SchoolsModule;
 exports.SchoolsModule = SchoolsModule = __decorate([
     (0, common_1.Module)({
+        imports: [email_module_1.EmailModule],
         controllers: [schools_controller_1.SchoolsController],
         providers: [schools_service_1.SchoolsService, school_provisioner_service_1.SchoolProvisionerService],
     })

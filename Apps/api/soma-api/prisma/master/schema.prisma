@@ -71,6 +71,28 @@ model SuperAdmin {
   mustChangePassword Boolean          @default(false) @map("must_change_password")
   createdBy          String?          @map("created_by")
   createdAt          DateTime         @default(now()) @map("created_at")
+  tokenVersion Int @default(0) @map("token_version")
 
   @@map("super_admins")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String   @map("actor_id")
+  actorEmail String   @map("actor_email")
+  actorRole  String   @map("actor_role")
+  schoolCode String?  @map("school_code")
+  action     String
+  resource   String?
+  resourceId String?  @map("resource_id")
+  metadata   Json?
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([actorId, createdAt])
+  @@index([schoolCode, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }

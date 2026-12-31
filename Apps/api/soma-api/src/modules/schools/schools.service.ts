@@ -14,6 +14,9 @@ import { MasterPrismaService } from '../../database/master-prisma/master-prisma.
 import { TenantConnectionService } from '../../database/tenant-connection/tenant-connection.service';
 import { SchoolProvisionerService } from '../schools/school-provisioner/school-provisioner.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
+import { UpdateSchoolDto } from './dto/update-school.dto';
+import { UpdateSchoolAdminDto } from './dto/update-school-admin.dto';
+import { EmailService } from '../notifications/email/email.service';
 
 @Injectable()
 export class SchoolsService {
@@ -23,6 +26,7 @@ export class SchoolsService {
     private readonly prisma: MasterPrismaService,
     private readonly provisioner: SchoolProvisionerService,
     private readonly tenantConnection: TenantConnectionService,
+    private readonly emailService: EmailService,
   ) {}
 
   private get masterPrisma(): MasterPrismaService {
@@ -651,6 +655,415 @@ export class SchoolsService {
     );
 
     return schools;
+  }
+
+  // UPDATE SCHOOL DETAILS
+
+  async update(schoolId: string, dto: UpdateSchoolDto) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    const updates: Record<string, unknown> = {};
+
+    if (dto.name !== undefined) {
+      const name = dto.name.trim();
+
+      const existingSchools =
+        await this.masterPrisma.db.orm.public.School.where({}).all();
+
+      const duplicate = existingSchools.some(
+        (existing) =>
+          existing.id !== schoolId &&
+          existing.name.toLowerCase() === name.toLowerCase(),
+      );
+
+      if (duplicate) {
+        throw new ConflictException('Another school already uses this name.');
+      }
+
+      updates.name = name;
+    }
+
+    if (dto.country !== undefined) updates.country = dto.country.trim();
+    if (dto.city !== undefined) updates.city = dto.city.trim();
+    if (dto.address !== undefined) updates.address = dto.address.trim();
+    if (dto.phone !== undefined) updates.phone = dto.phone.trim();
+
+    if (dto.website !== undefined) {
+      updates.website = dto.website.trim() || null;
+    }
+
+    if (dto.plan !== undefined) {
+      updates.plan = dto.plan;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      throw new BadRequestException('No school changes were provided.');
+    }
+
+    const updated = await this.masterPrisma.db.orm.public.School.where({
+      id: schoolId,
+    }).update(updates);
+
+    if (!updated) {
+      throw new BadRequestException('School details could not be updated.');
+    }
+
+    this.logger.log(
+      `School details updated: ${updated.name} (${updated.schoolCode})`,
+    );
+
+    return updated;
+  }
+
+  // GET SCHOOL DETAILS
+
+  async findOne(schoolId: string) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    const schoolDetails = {
+      id: school.id,
+      name: school.name,
+      schoolCode: school.schoolCode,
+      country: school.country,
+      city: school.city,
+      address: school.address,
+      phone: school.phone,
+      website: school.website,
+      plan: school.plan,
+      status: school.status,
+      createdAt: school.createdAt,
+    };
+
+    if (!school.dbName) {
+      return {
+        school: schoolDetails,
+        principal: null,
+        principalIssue: 'TENANT_DATABASE_NOT_CONFIGURED',
+        tenantDatabase: { available: false },
+        userCounts: null,
+      };
+    }
+
+    try {
+      const tenant = await this.tenantConnection.getClient({
+        dbName: school.dbName,
+      });
+
+      const [students, teachers, parents, admins, principalProfiles] =
+        await Promise.all([
+          tenant.orm.public.User.where({ role: 'STUDENT' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.User.where({ role: 'TEACHER' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.User.where({ role: 'PARENT' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.User.where({ role: 'ADMIN' }).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          ),
+          tenant.orm.public.AdminProfile.where({
+            adminLevel: 'PRINCIPAL',
+          }).all(),
+        ]);
+
+      let principal: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        email: string;
+        status: string;
+        adminLevel: string;
+        title: string | null;
+      } | null = null;
+
+      let principalIssue: string | null = null;
+
+      if (principalProfiles.length === 0) {
+        principalIssue = 'NO_PRINCIPAL_FOUND';
+      } else if (principalProfiles.length > 1) {
+        principalIssue = 'MULTIPLE_PRINCIPALS_FOUND';
+
+        this.logger.error(
+          `Multiple principal profiles found for school ${school.schoolCode}.`,
+        );
+      } else {
+        const principalUser = await tenant.orm.public.User.whereUnique({
+          id: principalProfiles[0].userId,
+        }).first();
+
+        if (!principalUser || principalUser.role !== 'ADMIN') {
+          principalIssue = 'PRINCIPAL_ACCOUNT_NOT_FOUND';
+        } else {
+          principal = {
+            id: principalUser.id,
+            firstName: principalUser.firstName,
+            lastName: principalUser.lastName,
+            email: principalUser.email,
+            status: principalUser.status,
+            adminLevel: principalProfiles[0].adminLevel,
+            title: principalProfiles[0].title,
+          };
+        }
+      }
+
+      const userCounts = {
+        students: students.total,
+        teachers: teachers.total,
+        parents: parents.total,
+        admins: admins.total,
+        total: students.total + teachers.total + parents.total + admins.total,
+      };
+
+      return {
+        school: schoolDetails,
+        principal,
+        principalIssue,
+        tenantDatabase: { available: true },
+        userCounts,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Unable to retrieve details for school ${school.schoolCode}.`,
+        error instanceof Error ? error.stack : String(error),
+      );
+
+      return {
+        school: schoolDetails,
+        principal: null,
+        principalIssue: 'TENANT_DATABASE_UNAVAILABLE',
+        tenantDatabase: { available: false },
+        userCounts: null,
+      };
+    }
+  }
+
+  // UPDATE SCHOOL ADMINISTRATOR
+
+  async updateSchoolAdmin(
+    schoolId: string,
+    adminId: string,
+    dto: UpdateSchoolAdminDto,
+  ) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    if (!school.dbName) {
+      throw new ServiceUnavailableException(
+        'The school database is not configured.',
+      );
+    }
+
+    const tenant = await this.tenantConnection.getClient({
+      dbName: school.dbName,
+    });
+
+    const user = await tenant.orm.public.User.whereUnique({
+      id: adminId,
+    }).first();
+
+    if (!user || user.role !== 'ADMIN') {
+      throw new NotFoundException('School administrator not found.');
+    }
+
+    const profile = await tenant.orm.public.AdminProfile.where({
+      userId: adminId,
+    }).first();
+
+    if (!profile) {
+      throw new ConflictException(
+        'Administrator profile is missing. Manual review is required.',
+      );
+    }
+
+    const firstName =
+      dto.firstName !== undefined ? dto.firstName.trim() : user.firstName;
+
+    const lastName =
+      dto.lastName !== undefined ? dto.lastName.trim() : user.lastName;
+
+    if (!firstName || !lastName) {
+      throw new BadRequestException('Administrator names cannot be empty.');
+    }
+
+    if (
+      dto.adminLevel !== undefined &&
+      profile.adminLevel === 'PRINCIPAL' &&
+      dto.adminLevel !== 'PRINCIPAL'
+    ) {
+      throw new BadRequestException(
+        'Transfer principal responsibility before changing the current principal level.',
+      );
+    }
+
+    if (dto.adminLevel === 'PRINCIPAL' && profile.adminLevel !== 'PRINCIPAL') {
+      const existingPrincipals = await tenant.orm.public.AdminProfile.where({
+        adminLevel: 'PRINCIPAL',
+      }).all();
+
+      const anotherPrincipal = existingPrincipals.some(
+        (item) => item.userId !== adminId,
+      );
+
+      if (anotherPrincipal) {
+        throw new ConflictException(
+          'This school already has a principal. Transfer responsibility instead.',
+        );
+      }
+    }
+
+    const hasChanges =
+      dto.firstName !== undefined ||
+      dto.lastName !== undefined ||
+      dto.title !== undefined ||
+      dto.adminLevel !== undefined;
+
+    if (!hasChanges) {
+      throw new BadRequestException('No administrator changes were provided.');
+    }
+
+    const profileUpdates: Record<string, unknown> = {};
+
+    if (dto.title !== undefined) {
+      profileUpdates.title = dto.title.trim() || null;
+    }
+
+    if (dto.adminLevel !== undefined) {
+      profileUpdates.adminLevel = dto.adminLevel;
+    }
+
+    const updated = await tenant.transaction(async (tx) => {
+      const updatedUser = await tx.orm.public.User.where({
+        id: adminId,
+      }).update({
+        firstName,
+        lastName,
+      });
+
+      if (!updatedUser) {
+        throw new NotFoundException(
+          'Administrator account could not be updated.',
+        );
+      }
+
+      let updatedProfile = profile;
+
+      if (Object.keys(profileUpdates).length > 0) {
+        const result = await tx.orm.public.AdminProfile.where({
+          userId: adminId,
+        }).update(profileUpdates);
+
+        if (!result) {
+          throw new NotFoundException(
+            'Administrator profile could not be updated.',
+          );
+        }
+
+        updatedProfile = result;
+      }
+
+      return {
+        user: updatedUser,
+        profile: updatedProfile,
+      };
+    });
+
+    // Keep the master school record synchronized when this is the principal.
+
+    if (profile.adminLevel === 'PRINCIPAL' || dto.adminLevel === 'PRINCIPAL') {
+      await this.masterPrisma.db.orm.public.School.where({
+        id: schoolId,
+      }).update({
+        adminFirstName: firstName,
+        adminLastName: lastName,
+        adminEmail: user.email,
+      });
+    }
+
+    this.logger.log(
+      `Administrator updated for school ${school.schoolCode}: ${user.email}`,
+    );
+
+    return {
+      id: updated.user.id,
+      firstName: updated.user.firstName,
+      lastName: updated.user.lastName,
+      email: updated.user.email,
+      status: updated.user.status,
+      adminLevel: updated.profile.adminLevel,
+      title: updated.profile.title,
+      message: 'Administrator updated successfully.',
+    };
+  }
+
+  // GET SCHOOL ADMINISTRATORS
+
+  async findSchoolAdmins(schoolId: string) {
+    const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+      id: schoolId,
+    }).first();
+
+    if (!school) {
+      throw new NotFoundException('School not found.');
+    }
+
+    if (!school.dbName) {
+      throw new ServiceUnavailableException(
+        'The school database is not configured.',
+      );
+    }
+
+    const tenant = await this.tenantConnection.getClient({
+      dbName: school.dbName,
+    });
+
+    const users = await tenant.orm.public.User.where({
+      role: 'ADMIN',
+    }).all();
+
+    const administrators = await Promise.all(
+      users.map(async (user) => {
+        const profile = await tenant.orm.public.AdminProfile.where({
+          userId: user.id,
+        }).first();
+
+        return {
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          status: user.status,
+          adminLevel: profile?.adminLevel ?? null,
+          title: profile?.title ?? null,
+        };
+      }),
+    );
+
+    return {
+      schoolId: school.id,
+      schoolName: school.name,
+      schoolCode: school.schoolCode,
+      administrators,
+      total: administrators.length,
+    };
   }
 
   // FIND SCHOOL BY CODE

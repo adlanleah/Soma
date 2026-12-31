@@ -46,19 +46,25 @@ exports.AuthService = void 0;
 const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const bcrypt = __importStar(require("bcrypt"));
+const node_crypto_1 = require("node:crypto");
 const master_prisma_service_1 = require("../../database/master-prisma/master-prisma.service");
 const tenant_connection_service_1 = require("../../database/tenant-connection/tenant-connection.service");
-const node_crypto_1 = require("node:crypto");
+const master_audit_service_1 = require("../audit/master-audit.service");
+const tenant_audit_service_1 = require("../audit/tenant-audit.service");
 let AuthService = class AuthService {
     masterPrisma;
     tenantConnection;
     jwtService;
-    constructor(masterPrisma, tenantConnection, jwtService) {
+    masterAudit;
+    tenantAudit;
+    constructor(masterPrisma, tenantConnection, jwtService, masterAudit, tenantAudit) {
         this.masterPrisma = masterPrisma;
         this.tenantConnection = tenantConnection;
         this.jwtService = jwtService;
+        this.masterAudit = masterAudit;
+        this.tenantAudit = tenantAudit;
     }
-    async activateAccount(dto) {
+    async activateAccount(dto, context = {}) {
         const schoolCode = dto.schoolCode.trim().toUpperCase();
         const school = await this.masterPrisma.db.orm.public.School.where({
             schoolCode,
@@ -112,6 +118,20 @@ let AuthService = class AuthService {
                 throw new common_1.UnauthorizedException('This account cannot be activated.');
             }
         });
+        await this.tenantAudit.record(school.dbName, {
+            actorId: user.id,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: 'ACCOUNT_ACTIVATED',
+            resource: 'USER',
+            resourceId: user.id,
+            metadata: {
+                adminLevel: adminProfile.adminLevel,
+                schoolCode: school.schoolCode,
+            },
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
+        });
         return {
             message: 'Account activated successfully. You can now sign in.',
             user: {
@@ -128,20 +148,49 @@ let AuthService = class AuthService {
             },
         };
     }
-    async login(dto) {
+    async login(dto, context = {}) {
+        const normalizedEmail = dto.email.trim().toLowerCase();
+        const schoolCode = dto.schoolCode.trim().toUpperCase();
         const school = await this.masterPrisma.db.orm.public.School.where({
-            schoolCode: dto.schoolCode,
+            schoolCode,
         }).first();
         if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+            await this.masterAudit.record({
+                actorId: 'unknown',
+                actorEmail: normalizedEmail,
+                actorRole: 'UNKNOWN',
+                action: 'LOGIN_FAILED',
+                resource: 'AUTH',
+                metadata: {
+                    reason: 'SCHOOL_NOT_FOUND_OR_INACTIVE',
+                    schoolCode,
+                },
+                schoolCode,
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
             throw new common_1.UnauthorizedException('Invalid school code or school is not active');
         }
         const tenantClient = await this.tenantConnection.getClient({
             dbName: school.dbName,
         });
         const user = await tenantClient.orm.public.User.where({
-            email: dto.email,
+            email: normalizedEmail,
         }).first();
         if (!user) {
+            await this.tenantAudit.record(school.dbName, {
+                actorId: 'unknown',
+                actorEmail: normalizedEmail,
+                actorRole: 'UNKNOWN',
+                action: 'LOGIN_FAILED',
+                resource: 'AUTH',
+                metadata: {
+                    reason: 'USER_NOT_FOUND',
+                    schoolCode: school.schoolCode,
+                },
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
         const adminProfile = await tenantClient.orm.public.AdminProfile.where({
@@ -149,9 +198,37 @@ let AuthService = class AuthService {
         }).first();
         const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
         if (!passwordValid) {
+            await this.tenantAudit.record(school.dbName, {
+                actorId: user.id,
+                actorEmail: user.email,
+                actorRole: user.role,
+                action: 'LOGIN_FAILED',
+                resource: 'AUTH',
+                resourceId: user.id,
+                metadata: {
+                    reason: 'INVALID_PASSWORD',
+                    schoolCode: school.schoolCode,
+                },
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
         if (user.status !== 'active') {
+            await this.tenantAudit.record(school.dbName, {
+                actorId: user.id,
+                actorEmail: user.email,
+                actorRole: user.role,
+                action: 'LOGIN_FAILED',
+                resource: 'AUTH',
+                resourceId: user.id,
+                metadata: {
+                    reason: 'ACCOUNT_INACTIVE',
+                    schoolCode: school.schoolCode,
+                },
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
             throw new common_1.UnauthorizedException('Account is not active yet');
         }
         const payload = {
@@ -161,12 +238,27 @@ let AuthService = class AuthService {
             adminLevel: adminProfile?.adminLevel,
             schoolCode: school.schoolCode,
             dbName: school.dbName,
+            tokenVersion: user.tokenVersion,
         };
         const accessToken = this.jwtService.sign(payload, {
             expiresIn: '15m',
         });
         const refreshToken = this.jwtService.sign(payload, {
             expiresIn: '7d',
+        });
+        await this.tenantAudit.record(school.dbName, {
+            actorId: user.id,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: 'LOGIN_SUCCESS',
+            resource: 'AUTH',
+            resourceId: user.id,
+            metadata: {
+                schoolCode: school.schoolCode,
+                adminLevel: adminProfile?.adminLevel ?? null,
+            },
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
         });
         return {
             accessToken,
@@ -192,7 +284,8 @@ let AuthService = class AuthService {
             }).first();
             if (!superAdmin ||
                 superAdmin.status !== 'ACTIVE' ||
-                superAdmin.email !== payload.email) {
+                superAdmin.email !== payload.email ||
+                superAdmin.tokenVersion !== payload.tokenVersion) {
                 throw new common_1.UnauthorizedException('User no longer valid');
             }
             return payload;
@@ -221,6 +314,7 @@ let AuthService = class AuthService {
             user.status !== 'active' ||
             user.email !== payload.email ||
             user.role !== payload.role ||
+            user.tokenVersion !== payload.tokenVersion ||
             adminProfile?.adminLevel !== payload.adminLevel) {
             throw new common_1.UnauthorizedException('User no longer valid');
         }
@@ -292,15 +386,41 @@ let AuthService = class AuthService {
             },
         };
     }
-    async superAdminLogin(dto) {
+    async superAdminLogin(dto, context = {}) {
+        const normalizedEmail = dto.email.trim().toLowerCase();
         const superAdmin = await this.masterPrisma.db.orm.public.SuperAdmin.where({
-            email: dto.email.trim().toLowerCase(),
+            email: normalizedEmail,
         }).first();
         if (!superAdmin) {
+            await this.masterAudit.record({
+                actorId: 'unknown',
+                actorEmail: normalizedEmail,
+                actorRole: 'UNKNOWN',
+                action: 'LOGIN_FAILED',
+                resource: 'AUTH',
+                metadata: {
+                    reason: 'SUPER_ADMIN_NOT_FOUND',
+                },
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
         const passwordValid = await bcrypt.compare(dto.password, superAdmin.passwordHash);
         if (!passwordValid || superAdmin.status !== 'ACTIVE') {
+            await this.masterAudit.record({
+                actorId: superAdmin.id,
+                actorEmail: superAdmin.email,
+                actorRole: 'SUPER_ADMIN',
+                action: 'LOGIN_FAILED',
+                resource: 'AUTH',
+                resourceId: superAdmin.id,
+                metadata: {
+                    reason: !passwordValid ? 'INVALID_PASSWORD' : 'ACCOUNT_INACTIVE',
+                },
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
             throw new common_1.UnauthorizedException('Invalid credentials');
         }
         const payload = {
@@ -309,12 +429,26 @@ let AuthService = class AuthService {
             role: 'SUPER_ADMIN',
             schoolCode: '',
             dbName: null,
+            tokenVersion: superAdmin.tokenVersion,
         };
         const accessToken = this.jwtService.sign(payload, {
             expiresIn: '15m',
         });
         const refreshToken = this.jwtService.sign(payload, {
             expiresIn: '7d',
+        });
+        await this.masterAudit.record({
+            actorId: superAdmin.id,
+            actorEmail: superAdmin.email,
+            actorRole: 'SUPER_ADMIN',
+            action: 'LOGIN_SUCCESS',
+            resource: 'AUTH',
+            resourceId: superAdmin.id,
+            metadata: {
+                role: 'SUPER_ADMIN',
+            },
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
         });
         return {
             accessToken,
@@ -327,12 +461,116 @@ let AuthService = class AuthService {
             },
         };
     }
+    async changePassword(dto, payload, context = {}) {
+        if (dto.newPassword !== dto.confirmPassword) {
+            throw new common_1.BadRequestException('Password confirmation does not match');
+        }
+        if (dto.currentPassword === dto.newPassword) {
+            throw new common_1.BadRequestException('New password must be different from the current password');
+        }
+        const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+        if (payload.role === 'SUPER_ADMIN') {
+            const superAdmin = await this.masterPrisma.db.orm.public.SuperAdmin.whereUnique({
+                id: payload.sub,
+            }).first();
+            if (!superAdmin ||
+                superAdmin.status !== 'ACTIVE' ||
+                superAdmin.email !== payload.email ||
+                superAdmin.tokenVersion !== payload.tokenVersion) {
+                throw new common_1.UnauthorizedException('User no longer valid');
+            }
+            const passwordValid = await bcrypt.compare(dto.currentPassword, superAdmin.passwordHash);
+            if (!passwordValid) {
+                throw new common_1.UnauthorizedException('Current password is incorrect');
+            }
+            const updated = await this.masterPrisma.db.orm.public.SuperAdmin.where({
+                id: superAdmin.id,
+                tokenVersion: superAdmin.tokenVersion,
+            }).update({
+                passwordHash,
+                tokenVersion: superAdmin.tokenVersion + 1,
+            });
+            if (!updated) {
+                throw new common_1.UnauthorizedException('Account changed. Please sign in again.');
+            }
+            await this.masterAudit.record({
+                actorId: superAdmin.id,
+                actorEmail: superAdmin.email,
+                actorRole: 'SUPER_ADMIN',
+                action: 'PASSWORD_CHANGED',
+                resource: 'AUTH',
+                resourceId: superAdmin.id,
+                metadata: {
+                    method: 'SELF_SERVICE',
+                },
+                ipAddress: context.ipAddress,
+                userAgent: context.userAgent,
+            });
+            return {
+                message: 'Password changed successfully. Please sign in again.',
+            };
+        }
+        if (!payload.schoolCode) {
+            throw new common_1.UnauthorizedException('Invalid token payload');
+        }
+        const school = await this.masterPrisma.db.orm.public.School.where({
+            schoolCode: payload.schoolCode,
+        }).first();
+        if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+            throw new common_1.UnauthorizedException('School no longer valid');
+        }
+        const tenantClient = await this.tenantConnection.getClient({
+            dbName: school.dbName,
+        });
+        const user = await tenantClient.orm.public.User.whereUnique({
+            id: payload.sub,
+        }).first();
+        if (!user ||
+            user.status !== 'active' ||
+            user.email !== payload.email ||
+            user.role !== payload.role ||
+            user.tokenVersion !== payload.tokenVersion) {
+            throw new common_1.UnauthorizedException('User no longer valid');
+        }
+        const passwordValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+        if (!passwordValid) {
+            throw new common_1.UnauthorizedException('Current password is incorrect');
+        }
+        const updated = await tenantClient.orm.public.User.where({
+            id: user.id,
+            tokenVersion: user.tokenVersion,
+        }).update({
+            passwordHash,
+            tokenVersion: user.tokenVersion + 1,
+        });
+        if (!updated) {
+            throw new common_1.UnauthorizedException('Account changed. Please sign in again.');
+        }
+        await this.tenantAudit.record(school.dbName, {
+            actorId: user.id,
+            actorEmail: user.email,
+            actorRole: user.role,
+            action: 'PASSWORD_CHANGED',
+            resource: 'AUTH',
+            resourceId: user.id,
+            metadata: {
+                method: 'SELF_SERVICE',
+            },
+            ipAddress: context.ipAddress,
+            userAgent: context.userAgent,
+        });
+        return {
+            message: 'Password changed successfully. Please sign in again.',
+        };
+    }
 };
 exports.AuthService = AuthService;
 exports.AuthService = AuthService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [master_prisma_service_1.MasterPrismaService,
         tenant_connection_service_1.TenantConnectionService,
-        jwt_1.JwtService])
+        jwt_1.JwtService,
+        master_audit_service_1.MasterAuditService,
+        tenant_audit_service_1.TenantAuditService])
 ], AuthService);
 //# sourceMappingURL=auth.service.js.map

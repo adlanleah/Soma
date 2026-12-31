@@ -29,10 +29,11 @@ const notifications_module_1 = require("./modules/notifications/notifications.mo
 const flags_module_1 = require("./modules/flags/flags.module");
 const ai_module_1 = require("./modules/ai/ai.module");
 const health_module_1 = require("./modules/health/health.module");
+const superadmin_module_1 = require("./modules/super-admin/superadmin.module");
+const audit_module_1 = require("./modules/audit/audit.module");
 const database_module_1 = require("./database/database.module");
 const jwt_auth_guard_1 = require("./common/guards/jwt-auth.guard");
 const roles_guard_1 = require("./common/guards/roles.guard");
-const superadmin_module_1 = require("./modules/super-admin/superadmin.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -49,6 +50,7 @@ exports.AppModule = AppModule = __decorate([
                 },
             ]),
             database_module_1.DatabaseModule,
+            audit_module_1.AuditModule,
             auth_module_1.AuthModule,
             schools_module_1.SchoolsModule,
             users_module_1.UsersModule,

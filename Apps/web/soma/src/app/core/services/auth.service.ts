@@ -26,6 +26,12 @@ export interface SessionSchool {
   schoolCode: string;
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 const TOKEN_KEY = 'soma_access_token';
 
 const HOME_ROUTES: Record<UserRole, string> = {
@@ -141,4 +147,15 @@ export class AuthService {
     this.currentUser.set(profile.user);
     this.currentSchool.set(profile.school);
   }
+
+  async changePassword(
+  request: ChangePasswordRequest,
+): Promise<{ message: string }> {
+  return await firstValueFrom(
+    this.http.post<{ message: string }>(
+      `${this.api}/auth/change-password`,
+      request,
+    ),
+  );
+}
 }

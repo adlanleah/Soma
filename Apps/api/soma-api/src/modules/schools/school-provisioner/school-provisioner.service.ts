@@ -189,19 +189,42 @@ export class SchoolProvisionerService {
       tenantUrl,
     );
 
-    const migrationHashes = [
-      ...result.stdout.matchAll(/^\s*app\s+\S+\s+([a-f0-9]{64})\s+\d+\s*$/gim),
+    const output = `${result.stdout}\n${result.stderr}`.replace(
+      // eslint-disable-next-line no-control-regex
+      /\u001b\[[0-9;]*m/g,
+      '',
+    );
+
+    const expectedHash = (
+      tenantContract as unknown as {
+        storage: { storageHash: string };
+      }
+    ).storage.storageHash;
+
+    const migrationRows = [
+      ...output.matchAll(
+        /\bapp\s+\S+\s+([a-f0-9]{64})(?:\s+([a-f0-9]{64}))?\s+\d+\b/gi,
+      ),
     ];
 
-    const latestMigration = migrationHashes[migrationHashes.length - 1];
+    const migrationTargets = migrationRows.map((match) => match[2] ?? match[1]);
 
-    if (!latestMigration) {
+    const currentTarget = migrationTargets.find(
+      (target) => target.toLowerCase() === expectedHash.toLowerCase(),
+    );
+
+    if (!currentTarget) {
       throw new Error(
-        'Could not determine the latest tenant migration target.',
+        [
+          'Could not verify the current tenant migration target.',
+          `Expected contract hash: ${expectedHash}`,
+          `Migration targets found: ${migrationTargets.join(', ') || 'none'}`,
+          output,
+        ].join('\n'),
       );
     }
 
-    return latestMigration[1];
+    return currentTarget;
   }
 
   private async initializeNewDatabase(

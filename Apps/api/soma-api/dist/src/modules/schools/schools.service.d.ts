@@ -2,12 +2,16 @@ import { MasterPrismaService } from '../../database/master-prisma/master-prisma.
 import { TenantConnectionService } from '../../database/tenant-connection/tenant-connection.service';
 import { SchoolProvisionerService } from '../schools/school-provisioner/school-provisioner.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
+import { UpdateSchoolDto } from './dto/update-school.dto';
+import { UpdateSchoolAdminDto } from './dto/update-school-admin.dto';
+import { EmailService } from '../notifications/email/email.service';
 export declare class SchoolsService {
     private readonly prisma;
     private readonly provisioner;
     private readonly tenantConnection;
+    private readonly emailService;
     private readonly logger;
-    constructor(prisma: MasterPrismaService, provisioner: SchoolProvisionerService, tenantConnection: TenantConnectionService);
+    constructor(prisma: MasterPrismaService, provisioner: SchoolProvisionerService, tenantConnection: TenantConnectionService, emailService: EmailService);
     private get masterPrisma();
     private slugify;
     private generateDatabaseName;
@@ -92,18 +96,121 @@ export declare class SchoolsService {
         slug: string;
         status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
         website: string | null;
+        createdAt: Date;
+        schoolCode: string;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
-        createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
         schemaName: string;
-        schoolCode: string;
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
     }[]>;
+    update(schoolId: string, dto: UpdateSchoolDto): Promise<{
+        id: string;
+        address: string;
+        city: string;
+        country: string;
+        name: string;
+        phone: string;
+        plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+        slug: string;
+        status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+        website: string | null;
+        createdAt: Date;
+        schoolCode: string;
+        adminEmail: string;
+        adminFirstName: string;
+        adminLastName: string;
+        adminPhone: string;
+        dbName: string | null;
+        emailPrefix: string;
+        schemaName: string;
+        tenancyMode: "SCHEMA" | "DATABASE";
+        updatedAt: Date;
+    }>;
+    findOne(schoolId: string): Promise<{
+        school: {
+            id: string;
+            name: string;
+            schoolCode: string;
+            country: string;
+            city: string;
+            address: string;
+            phone: string;
+            website: string | null;
+            plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+            createdAt: Date;
+        };
+        principal: null;
+        principalIssue: string;
+        tenantDatabase: {
+            available: boolean;
+        };
+        userCounts: null;
+    } | {
+        school: {
+            id: string;
+            name: string;
+            schoolCode: string;
+            country: string;
+            city: string;
+            address: string;
+            phone: string;
+            website: string | null;
+            plan: "STARTER" | "GROWTH" | "ENTERPRISE";
+            status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
+            createdAt: Date;
+        };
+        principal: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: string;
+            status: string;
+            adminLevel: string;
+            title: string | null;
+        } | null;
+        principalIssue: string | null;
+        tenantDatabase: {
+            available: boolean;
+        };
+        userCounts: {
+            students: number;
+            teachers: number;
+            parents: number;
+            admins: number;
+            total: number;
+        };
+    }>;
+    updateSchoolAdmin(schoolId: string, adminId: string, dto: UpdateSchoolAdminDto): Promise<{
+        id: string;
+        firstName: string;
+        lastName: string;
+        email: string;
+        status: string;
+        adminLevel: "PRINCIPAL" | "STAFF" | "ACADEMIC";
+        title: string | null;
+        message: string;
+    }>;
+    findSchoolAdmins(schoolId: string): Promise<{
+        schoolId: string;
+        schoolName: string;
+        schoolCode: string;
+        administrators: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: string;
+            status: string;
+            adminLevel: "PRINCIPAL" | "STAFF" | "ACADEMIC" | null;
+            title: string | null;
+        }[];
+        total: number;
+    }>;
     findByCode(schoolCode: string): Promise<{
         id: string;
         address: string;
@@ -115,15 +222,15 @@ export declare class SchoolsService {
         slug: string;
         status: "PENDING" | "ACTIVE" | "SUSPENDED" | "PAUSED";
         website: string | null;
+        createdAt: Date;
+        schoolCode: string;
         adminEmail: string;
         adminFirstName: string;
         adminLastName: string;
         adminPhone: string;
-        createdAt: Date;
         dbName: string | null;
         emailPrefix: string;
         schemaName: string;
-        schoolCode: string;
         tenancyMode: "SCHEMA" | "DATABASE";
         updatedAt: Date;
     } | null>;

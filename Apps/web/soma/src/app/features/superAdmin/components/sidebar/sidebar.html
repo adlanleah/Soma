@@ -1,0 +1,112 @@
+<aside class="flex h-full w-64 flex-col border-r border-base-300 bg-base-100">
+
+  <!-- Branding -->
+  <div class="border-b border-base-300 p-5">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0D1B2A] text-lg font-bold text-[#00C9A7]">
+        S
+      </div>
+
+      <div>
+        <h2 class="font-bold tracking-tight text-base-content">Soma</h2>
+        <p class="text-xs text-base-content/50">Super Admin</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="flex-1 space-y-1 overflow-y-auto p-4">
+
+    <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-base-content/40">
+      Platform
+    </p>
+
+    <a
+      routerLink="/superadmin"
+      [routerLinkActiveOptions]="{ exact: true }"
+      routerLinkActive="bg-primary/10 text-primary font-semibold"
+      class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/70 transition-colors hover:bg-base-200"
+    >
+      <svg lucideLayoutDashboard class="h-5 w-5"></svg>
+      Overview
+    </a>
+
+    <a
+      routerLink="/superadmin/schools"
+      routerLinkActive="bg-primary/10 text-primary font-semibold"
+      class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/70 transition-colors hover:bg-base-200"
+    >
+      <svg lucideBuilding2 class="h-5 w-5"></svg>
+      Schools
+    </a>
+
+    <a
+      routerLink="/superadmin/schools/onboard"
+      routerLinkActive="bg-primary/10 text-primary font-semibold"
+      class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/70 transition-colors hover:bg-base-200"
+    >
+      <svg lucidePlus class="h-5 w-5"></svg>
+      Onboard a school
+    </a>
+
+    <div class="my-5 border-t border-base-300"></div>
+
+    <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-base-content/40">
+      Management
+    </p>
+
+    <div class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/35">
+      <svg lucideUsers class="h-5 w-5"></svg>
+      Users
+      <span class="ml-auto text-xs">Soon</span>
+    </div>
+
+    <div class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/35">
+      <svg lucideMail class="h-5 w-5"></svg>
+      Invitations
+      <span class="ml-auto text-xs">Soon</span>
+    </div>
+
+    <div class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/35">
+      <svg lucideActivity class="h-5 w-5"></svg>
+      Activity logs
+      <span class="ml-auto text-xs">Soon</span>
+    </div>
+
+    <div class="my-5 border-t border-base-300"></div>
+
+    <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-base-content/40">
+      Insights
+    </p>
+
+    <div class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/35">
+      <svg lucideChartNoAxesCombined class="h-5 w-5"></svg>
+      Analytics
+      <span class="ml-auto text-xs">Soon</span>
+    </div>
+
+    <div class="my-5 border-t border-base-300"></div>
+
+    <p class="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-base-content/40">
+      System
+    </p>
+
+    <a
+      routerLink="/superadmin/governance"
+      routerLinkActive="bg-primary/10 text-primary font-semibold"
+      class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-base-content/70 transition-colors hover:bg-base-200"
+    >
+      <svg lucideSettings class="h-5 w-5"></svg>
+      Governance
+    </a>
+
+  </nav>
+
+  <!-- Footer -->
+  <div class="border-t border-base-300 p-4">
+    <p class="text-xs leading-5 text-base-content/45">
+      Soma Platform Administration
+    </p>
+  </div>
+
+</aside>

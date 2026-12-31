@@ -1,12 +1,14 @@
+import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { SuperAdminLoginDto } from './dto/super-admin-login.dto';
-import * as jwtPayload from '../../common/interfaces/jwt-payload';
 import { ActivateAccountDto } from './dto/activate-account.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import * as jwtPayload from '../../common/interfaces/jwt-payload';
 export declare class AuthController {
     private authService;
     constructor(authService: AuthService);
-    activateAccount(dto: ActivateAccountDto): Promise<{
+    activateAccount(dto: ActivateAccountDto, request: Request): Promise<{
         message: string;
         user: {
             id: string;
@@ -21,7 +23,7 @@ export declare class AuthController {
             schoolCode: string;
         };
     }>;
-    login(dto: LoginDto): Promise<{
+    login(dto: LoginDto, request: Request): Promise<{
         accessToken: string;
         refreshToken: string;
         user: {
@@ -37,7 +39,7 @@ export declare class AuthController {
             schoolCode: string;
         };
     }>;
-    superAdminLogin(dto: SuperAdminLoginDto): Promise<{
+    superAdminLogin(dto: SuperAdminLoginDto, request: Request): Promise<{
         accessToken: string;
         refreshToken: string;
         user: {
@@ -46,6 +48,9 @@ export declare class AuthController {
             email: string;
             role: string;
         };
+    }>;
+    changePassword(dto: ChangePasswordDto, user: jwtPayload.JwtPayload, request: Request): Promise<{
+        message: string;
     }>;
     me(user: jwtPayload.JwtPayload): Promise<{
         user: {

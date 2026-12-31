@@ -1,1 +1,319 @@
-<p>onboarding works!</p>
+<div class="flex flex-col min-h-screen bg-base-100">
+
+  <!-- Header -->
+  <div class="border-b border-base-300 bg-base-200 px-6 py-4">
+    <div class="flex items-center gap-3">
+      <a routerLink="/admin" class="btn btn-ghost btn-sm btn-square">
+        <svg lucideArrowLeft class="h-4 w-4"></svg>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold text-base-content">User Onboarding</h1>
+        <p class="text-sm text-base-content/60">{{ schoolName }} · Code: <span class="font-mono font-bold text-primary">{{ schoolCode }}</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex-1 p-6 space-y-6">
+
+    <!-- Success toast -->
+    @if (successMessage()) {
+      <div class="alert alert-success">
+        <svg lucideCheck class="h-5 w-5" ></svg>
+        <span>{{ successMessage() }}</span>
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-2">
+
+      <!-- LEFT: Add User Form -->
+      <div class="card bg-base-200 border border-base-300">
+        <div class="card-body">
+          <h2 class="card-title text-base-content">Add New User</h2>
+
+          <!-- Role tabs -->
+          <div class="tabs tabs-boxed bg-base-300 mt-2">
+            <button
+              class="tab gap-2"
+              [class.tab-active]="activeTab() === 'student'"
+              (click)="activeTab.set('student')"
+            >
+              <svg lucideGraduationCap class="h-4 w-4" ></svg>
+              Student
+            </button>
+            <button
+              class="tab gap-2"
+              [class.tab-active]="activeTab() === 'teacher'"
+              (click)="activeTab.set('teacher')"
+            >
+              <svg lucideBookOpen class="h-4 w-4" ></svg>
+              Teacher
+            </button>
+            <button
+              class="tab gap-2"
+              [class.tab-active]="activeTab() === 'parent'"
+              (click)="activeTab.set('parent')"
+            >
+              <svg lucideUsers class="h-4 w-4" ></svg>
+              Parent
+            </button>
+          </div>
+
+          <!-- STUDENT FORM -->
+          @if (activeTab() === 'student') {
+            <form [formGroup]="studentForm" (ngSubmit)="onSubmitStudent()" class="space-y-4 mt-4">
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="label"><span class="label-text">First Name</span></label>
+                  <input type="text" formControlName="firstName" placeholder="Alice"
+                    class="input input-bordered w-full" [class.input-error]="isFieldInvalid(studentForm, 'firstName')" />
+                </div>
+                <div>
+                  <label class="label"><span class="label-text">Last Name</span></label>
+                  <input type="text" formControlName="lastName" placeholder="Nakato"
+                    class="input input-bordered w-full" [class.input-error]="isFieldInvalid(studentForm, 'lastName')" />
+                </div>
+              </div>
+
+              <!-- Email preview -->
+              @if (studentEmailPreview) {
+                <div class="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+                  <svg lucideMail class="h-4 w-4 text-primary shrink-0" ></svg>
+                  <span class="text-xs text-base-content/60">Auto email:</span>
+                  <span class="text-xs font-medium text-primary">{{ studentEmailPreview }}</span>
+                </div>
+              }
+
+              <div>
+                <label class="label"><span class="label-text">Grade / Class</span></label>
+                <select formControlName="grade" class="select select-bordered w-full"
+                  [class.select-error]="isFieldInvalid(studentForm, 'grade')">
+                  <option value="" disabled selected>Select grade</option>
+                  @for (grade of grades; track grade) {
+                    <option [value]="grade">{{ grade }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="label"><span class="label-text">Age Group</span></label>
+                <select formControlName="ageGroup" class="select select-bordered w-full"
+                  [class.select-error]="isFieldInvalid(studentForm, 'ageGroup')">
+                  <option value="" disabled selected>Select age group</option>
+                  @for (ag of ageGroups; track ag.value) {
+                    <option [value]="ag.value">{{ ag.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="label"><span class="label-text">Parent Email (optional)</span></label>
+                <input type="email" formControlName="parentEmail"
+                  placeholder="parent@email.com"
+                  class="input input-bordered w-full" />
+                <span class="text-xs text-base-content/40 mt-1 block">Parent will receive an invite automatically</span>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-full gap-2" [disabled]="isSubmitting()">
+                @if (isSubmitting()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                  Adding Student...
+                } @else {
+                  <svg lucideUserPlus class="h-4 w-4" ></svg>
+                  Add Student & Send Invite
+                }
+              </button>
+            </form>
+          }
+
+          <!-- TEACHER FORM -->
+          @if (activeTab() === 'teacher') {
+            <form [formGroup]="teacherForm" (ngSubmit)="onSubmitTeacher()" class="space-y-4 mt-4">
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="label"><span class="label-text">First Name</span></label>
+                  <input type="text" formControlName="firstName" placeholder="John"
+                    class="input input-bordered w-full" [class.input-error]="isFieldInvalid(teacherForm, 'firstName')" />
+                </div>
+                <div>
+                  <label class="label"><span class="label-text">Last Name</span></label>
+                  <input type="text" formControlName="lastName" placeholder="Okello"
+                    class="input input-bordered w-full" [class.input-error]="isFieldInvalid(teacherForm, 'lastName')" />
+                </div>
+              </div>
+
+              <!-- Email preview -->
+              @if (teacherEmailPreview) {
+                <div class="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2">
+                  <svg lucideMail class="h-4 w-4 text-accent shrink-0" ></svg>
+                  <span class="text-xs text-base-content/60">Auto email:</span>
+                  <span class="text-xs font-medium text-accent">{{ teacherEmailPreview }}</span>
+                </div>
+              }
+
+              <!-- Subjects -->
+              <div formGroupName="subjects">
+                <label class="label"><span class="label-text">Subjects</span></label>
+                <div class="grid grid-cols-2 gap-2">
+                  @for (subject of subjects; track subject) {
+                    <label
+                      class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors"
+                      [class.border-accent]="isSubjectSelected(subject)"
+                      [class.bg-accent/10]="isSubjectSelected(subject)"
+                      [class.border-base-300]="!isSubjectSelected(subject)"
+                    >
+                      <input type="checkbox" class="checkbox checkbox-accent checkbox-sm" [formControlName]="subject" />
+                      {{ subject }}
+                    </label>
+                  }
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-accent w-full gap-2" [disabled]="isSubmitting()">
+                @if (isSubmitting()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                  Adding Teacher...
+                } @else {
+                  <svg lucideUserPlus class="h-4 w-4" ></svg>
+                  Add Teacher & Send Invite
+                }
+              </button>
+            </form>
+          }
+
+          <!-- PARENT FORM -->
+          @if (activeTab() === 'parent') {
+            <form [formGroup]="parentForm" (ngSubmit)="onSubmitParent()" class="space-y-4 mt-4">
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="label"><span class="label-text">First Name</span></label>
+                  <input type="text" formControlName="firstName" placeholder="Grace"
+                    class="input input-bordered w-full" [class.input-error]="isFieldInvalid(parentForm, 'firstName')" />
+                </div>
+                <div>
+                  <label class="label"><span class="label-text">Last Name</span></label>
+                  <input type="text" formControlName="lastName" placeholder="Nantume"
+                    class="input input-bordered w-full" [class.input-error]="isFieldInvalid(parentForm, 'lastName')" />
+                </div>
+              </div>
+
+              <!-- Email preview -->
+              @if (parentEmailPreview) {
+                <div class="flex items-center gap-2 rounded-lg border border-base-300 bg-base-300/30 px-3 py-2">
+                  <svg lucideMail class="h-4 w-4 text-base-content/60 shrink-0" ></svg>
+                  <span class="text-xs text-base-content/60">Auto email:</span>
+                  <span class="text-xs font-medium text-base-content">{{ parentEmailPreview }}</span>
+                </div>
+              }
+
+              <div>
+                <label class="label"><span class="label-text">Personal Email</span></label>
+                <input type="email" formControlName="email" placeholder="grace@gmail.com"
+                  class="input input-bordered w-full" [class.input-error]="isFieldInvalid(parentForm, 'email')" />
+                <span class="text-xs text-base-content/40 mt-1 block">Used to send the invite</span>
+              </div>
+
+              <div>
+                <label class="label"><span class="label-text">Child's Student Code</span></label>
+                <input type="text" formControlName="studentCode" placeholder="e.g. STU-8821"
+                  class="input input-bordered w-full font-mono"
+                  [class.input-error]="isFieldInvalid(parentForm, 'studentCode')" />
+                <span class="text-xs text-base-content/40 mt-1 block">
+                  Links the parent to their child's dashboard
+                </span>
+              </div>
+
+              <button type="submit" class="btn btn-neutral w-full gap-2" [disabled]="isSubmitting()">
+                @if (isSubmitting()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                  Adding Parent...
+                } @else {
+                  <svg lucideUserPlus class="h-4 w-4" ></svg>
+                  Add Parent & Send Invite
+                }
+              </button>
+            </form>
+          }
+
+        </div>
+      </div>
+
+      <!-- RIGHT: Users List -->
+      <div class="card bg-base-200 border border-base-300">
+        <div class="card-body">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="card-title text-base-content">School Users</h2>
+            <span class="badge badge-neutral">{{ onboardedUsers().length }} total</span>
+          </div>
+
+          <!-- Search -->
+          <div class="relative mb-4">
+            <svg lucideSearchIcon class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-base-content/40" />
+            <input
+              type="text"
+              placeholder="Search users..."
+              class="input input-bordered w-full pl-9"
+              [value]="searchQuery()"
+              (input)="searchQuery.set($any($event.target).value)"
+            />
+          </div>
+
+          <!-- User list -->
+          <div class="space-y-3 max-h-130 overflow-y-auto pr-1">
+            @for (user of filteredUsers; track user.id) {
+              <div class="flex items-start justify-between rounded-lg border border-base-300 bg-base-100 p-3">
+                <div class="flex items-center gap-3">
+                  <div class="avatar placeholder">
+                    <div class="w-10 rounded-full"
+                      [class.bg-primary/20]="user.role === 'student'"
+                      [class.bg-accent/20]="user.role === 'teacher'"
+                      [class.bg-base-300]="user.role === 'parent'"
+                    >
+                      <span class="text-sm font-bold"
+                        [class.text-primary]="user.role === 'student'"
+                        [class.text-accent]="user.role === 'teacher'"
+                        [class.text-base-content]="user.role === 'parent'"
+                      >
+                       {{ getInitials(user.name) }}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="font-medium text-sm text-base-content">{{ user.name }}</p>
+                    <p class="text-xs text-base-content/40">{{ user.email }}</p>
+                    @if (user.grade) {
+                      <p class="text-xs text-base-content/60">{{ user.grade }}</p>
+                    }
+                    @if (user.subjects && user.subjects.length > 0) {
+                      <p class="text-xs text-base-content/60">{{ user.subjects.join(', ') }}</p>
+                    }
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="badge badge-sm" [class]="getRoleBadgeClass(user.role)">{{ user.role }}</span>
+                  <span class="badge badge-sm"
+                    [class.badge-success]="user.status === 'active'"
+                    [class.badge-warning]="user.status === 'pending'"
+                  >{{ user.status }}</span>
+                  <button class="btn btn-ghost btn-xs btn-square" (click)="removeUser(user.id)">
+                    <svg lucideXIcon class="h-3 w-3" ></svg>
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (filteredUsers.length === 0) {
+              <div class="text-center py-10 text-base-content/40 text-sm">
+                No users found
+              </div>
+            }
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

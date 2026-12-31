@@ -1,378 +1,210 @@
 <div class="flex min-h-screen bg-base-100">
 
-  <!-- Left side - Branding -->
-  <div
-    class="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-base-200 p-12 lg:flex"
-  >
-    <!-- Background blobs -->
-    <div class="pointer-events-none absolute inset-0">
-      <div
-        class="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-primary/10 blur-3xl"
-      ></div>
+  <!-- Left: brand panel -->
+  <div class="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-[#0D1B2A] p-12 text-white lg:flex">
 
-      <div
-        class="absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-accent/10 blur-3xl"
-      ></div>
-    </div>
+    <div class="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full border-40 border-[#00C9A7]/10"></div>
+    <div class="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-[#00C9A7]/10 blur-3xl"></div>
 
-    <!-- Logo -->
-    <a
-      routerLink="/"
-      class="relative z-10 flex items-center gap-3"
-    >
-      <div
-        class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary"
-      >
-        <svg
-          lucideBookOpenIcon
-          class="h-5 w-5 text-primary-content"
-        ></svg>
-      </div>
-
-      <span class="text-2xl font-bold text-base-content">
-        Soma
-      </span>
+    <!-- Wordmark -->
+    <a routerLink="/" class="relative z-10 inline-flex items-start gap-1" aria-label="Soma home">
+      <span class="text-4xl font-extrabold lowercase tracking-tight">soma</span>
+      <svg viewBox="0 0 24 24" class="mt-1 h-4 w-4 text-[#00C9A7]" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
+      </svg>
     </a>
 
-    <!-- Main content -->
-    <div class="relative z-10 space-y-6">
+    <!-- Message -->
+    <div class="relative z-10 max-w-lg space-y-8">
       @if (isSuperAdmin) {
-        <div class="space-y-6">
-          <h1
-            class="text-4xl font-bold leading-tight text-base-content"
-          >
-            Manage Learning
-            <span class="text-primary"> at Scale</span>
+        <div class="space-y-4">
+          <h1 class="text-4xl font-bold leading-tight tracking-tight">
+            Run the platform
+            <span class="text-[#00C9A7]">with confidence.</span>
           </h1>
-
-          <p class="max-w-md text-lg text-base-content/60">
-            Manage schools, users, learning content, and the Soma
-            platform from one central administration portal.
+          <p class="text-lg leading-8 text-white/65">
+            Onboard schools, manage access and keep an eye on the whole Soma platform from one place.
           </p>
         </div>
       } @else {
-        <div class="space-y-6">
-          <h1
-            class="text-4xl font-bold leading-tight text-base-content"
-          >
-            Transform Learning with
-            <span class="text-primary"> AI</span>
+        <div class="space-y-4">
+          <h1 class="text-4xl font-bold leading-tight tracking-tight">
+            An AI that helps your child
+            <span class="text-[#00C9A7]">understand school better.</span>
           </h1>
-
-          <p class="max-w-md text-lg text-base-content/60">
-            Help students understand their school materials with
-            AI-powered explanations, lessons, quizzes, and learning
-            support.
+          <p class="text-lg leading-8 text-white/65">
+            Soma works from your school's own notes, so every answer matches what is being taught in class.
           </p>
-
-          <!-- Stats -->
-          <div class="flex gap-8 pt-4">
-            @for (stat of stats; track stat.label) {
-              <div>
-                <p class="text-3xl font-bold text-base-content">
-                  {{ stat.value }}
-                </p>
-
-                <p class="text-sm text-base-content/60">
-                  {{ stat.label }}
-                </p>
-              </div>
-            }
-          </div>
         </div>
+
+        <ul class="space-y-4">
+          <li class="flex items-center gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#00C9A7]">
+              <svg lucideBookOpen class="h-5 w-5" aria-hidden="true"></svg>
+            </span>
+            <span class="text-sm text-white/80">Explanations built from your teachers' own materials</span>
+          </li>
+          <li class="flex items-center gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#00C9A7]">
+              <svg lucideClock class="h-5 w-5" aria-hidden="true"></svg>
+            </span>
+            <span class="text-sm text-white/80">Help after school and through the holidays</span>
+          </li>
+          <li class="flex items-center gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#00C9A7]">
+              <svg lucideUsers class="h-5 w-5" aria-hidden="true"></svg>
+            </span>
+            <span class="text-sm text-white/80">Parents, teachers and students all in the loop</span>
+          </li>
+        </ul>
       }
     </div>
 
-    <!-- Testimonial -->
-    @if (!isSuperAdmin) {
-      <div
-        class="relative z-10 rounded-xl border border-base-300/50 bg-base-100/50 p-6 backdrop-blur-sm"
-      >
-        <p class="text-base-content italic">
-          "Soma makes it easier for students to understand what
-          they're learning and gives teachers better insight into
-          their progress."
-        </p>
-
-        <div class="mt-4 flex items-center gap-3">
-          <div
-            class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 font-semibold text-primary"
-          >
-            SM
-          </div>
-
-          <div>
-            <p class="font-medium text-base-content">
-              Sarah Mitchell
-            </p>
-
-            <p class="text-sm text-base-content/60">
-              Science Teacher
-            </p>
-          </div>
-        </div>
-      </div>
-    }
+    <p class="relative z-10 text-xs text-white/40">© {{ year }} Soma</p>
   </div>
 
-  <!-- Right side - Login -->
-  <div
-    class="flex w-full items-center justify-center p-6 lg:w-1/2"
-  >
-    <div
-      class="card w-full max-w-md border border-base-300/50 bg-base-200/80 backdrop-blur-sm"
-    >
-      <div class="card-body">
+  <!-- Right: sign in -->
+  <div class="flex w-full items-center justify-center px-6 py-10 lg:w-1/2">
+    <div class="w-full max-w-sm">
 
-        <!-- Mobile logo -->
-        <a
-          routerLink="/"
-          class="mb-4 flex items-center gap-2 lg:hidden"
-        >
-          <div
-            class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary"
-          >
-            <svg
-              lucideBookOpenIcon
-              class="h-5 w-5 text-primary-content"
-            ></svg>
+      <!-- Mobile wordmark -->
+      <a routerLink="/" class="mb-8 inline-flex items-start gap-1 lg:hidden" aria-label="Soma home">
+        <span class="text-3xl font-extrabold lowercase tracking-tight text-base-content">soma</span>
+        <svg viewBox="0 0 24 24" class="mt-0.5 h-3.5 w-3.5 text-primary" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
+        </svg>
+      </a>
+
+      <h2 class="text-3xl font-bold tracking-tight text-base-content">
+        {{ isSuperAdmin ? 'Platform admin' : 'Welcome back' }}
+      </h2>
+      <p class="mt-2 text-sm text-base-content/60">
+        {{ isSuperAdmin ? 'Sign in to manage the Soma platform.' : 'Sign in to continue learning.' }}
+      </p>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="mt-8 space-y-5" novalidate>
+
+        @if (sessionExpired && !errorMessage()) {
+          <div class="alert alert-warning text-sm" role="status">
+            <span>You were signed out to keep your account safe. Please sign in again.</span>
+          </div>
+        }
+
+        @if (errorMessage()) {
+          <div class="alert alert-error text-sm" role="alert">
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <!-- School code -->
+        @if (!isSuperAdmin) {
+          <div>
+            <label for="schoolCode" class="mb-1.5 block text-sm font-medium text-base-content">School code</label>
+            <input
+              id="schoolCode"
+              type="text"
+              formControlName="schoolCode"
+              placeholder="e.g. KISU-2712"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              class="input input-bordered w-full uppercase"
+              [class.input-error]="isInvalid('schoolCode')"
+              [attr.aria-invalid]="isInvalid('schoolCode')"
+              aria-describedby="schoolCode-hint"
+            />
+            @if (isInvalid('schoolCode')) {
+              <p id="schoolCode-hint" class="mt-1.5 text-xs text-error">School code is required</p>
+            } @else {
+              <p id="schoolCode-hint" class="mt-1.5 text-xs text-base-content/45">
+                Your school gave you this code when your account was created.
+              </p>
+            }
+          </div>
+        }
+
+        <!-- Identifier -->
+        <div>
+          <label for="identifier" class="mb-1.5 block text-sm font-medium text-base-content">
+            {{ isSuperAdmin ? 'Email address' : 'Email, phone or student code' }}
+          </label>
+          <input
+            id="identifier"
+            [type]="isSuperAdmin ? 'email' : 'text'"
+            formControlName="identifier"
+            [placeholder]="isSuperAdmin ? 'you@soma.app' : 'Email, phone number or student code'"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            class="input input-bordered w-full"
+            [class.input-error]="isInvalid('identifier')"
+            [attr.aria-invalid]="isInvalid('identifier')"
+            aria-describedby="identifier-error"
+          />
+          @if (isInvalid('identifier')) {
+            <p id="identifier-error" class="mt-1.5 text-xs text-error">
+              {{ isSuperAdmin ? 'A valid email address is required' : 'Enter your email, phone number or student code' }}
+            </p>
+          }
+        </div>
+
+        <!-- Password -->
+        <div>
+          <div class="mb-1.5 flex items-center justify-between">
+            <label for="password" class="text-sm font-medium text-base-content">Password</label>
+            <a routerLink="/forgot-password" class="text-sm text-primary hover:underline">Forgot password?</a>
           </div>
 
-          <span class="text-xl font-semibold text-base-content">
-            Soma
-          </span>
-        </a>
+          <div class="relative">
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              class="input input-bordered w-full pr-11"
+              [class.input-error]="isInvalid('password')"
+              [attr.aria-invalid]="isInvalid('password')"
+              aria-describedby="password-error"
+            />
 
-        <!-- Header -->
-        @if (isSuperAdmin) {
-          <h2
-            class="card-title text-2xl font-bold text-base-content"
-          >
-            Platform Admin
-          </h2>
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              class="absolute right-3 top-1/2 -translate-y-1/2 rounded text-base-content/45 hover:text-base-content focus-visible:outline focus-visible:outline-primary"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              [attr.aria-pressed]="showPassword()"
+            >
+              @if (showPassword()) {
+                <svg lucideEyeOff class="h-4 w-4" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
+              }
+            </button>
+          </div>
 
-          <p class="mb-4 text-sm text-base-content/60">
-            Sign in to manage the Soma platform.
-          </p>
-        } @else {
-          <h2
-            class="card-title text-2xl font-bold text-base-content"
-          >
-            Welcome back
-          </h2>
+          @if (isInvalid('password')) {
+            <p id="password-error" class="mt-1.5 text-xs text-error">Password is required</p>
+          }
+        </div>
 
-          <p class="mb-4 text-sm text-base-content/60">
-            Sign in to continue your learning journey.
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary w-full" [disabled]="isLoading()">
+          @if (isLoading()) {
+            <span class="loading loading-spinner loading-sm"></span>
+            Signing in…
+          } @else {
+            Sign in
+          }
+        </button>
+
+        @if (!isSuperAdmin) {
+          <p class="text-center text-sm text-base-content/60">
+            Don't have an account? Ask your school to set one up for you.
           </p>
         }
 
-        <!-- Login form -->
-        <form
-          [formGroup]="loginForm"
-          (ngSubmit)="onSubmit()"
-          class="space-y-5"
-        >
-
-          <!-- Session expired -->
-          @if (sessionExpired && !errorMessage()) {
-            <div class="alert alert-warning text-sm">
-              <span>
-                You were signed out to keep your account safe.
-                Please sign in again.
-              </span>
-            </div>
-          }
-
-          <!-- Login error -->
-          @if (errorMessage()) {
-            <div
-              class="alert alert-error text-sm"
-              role="alert"
-            >
-              <span>{{ errorMessage() }}</span>
-            </div>
-          }
-
-          <!-- School code -->
-          @if (!isSuperAdmin) {
-            <div>
-              <label
-                class="label"
-                for="schoolCode"
-              >
-                <span class="label-text">
-                  School code
-                </span>
-              </label>
-
-              <input
-                id="schoolCode"
-                type="text"
-                formControlName="schoolCode"
-                placeholder="e.g. KISU-2712"
-                autocomplete="organization"
-                class="input input-bordered w-full uppercase"
-                [class.input-error]="schoolCodeInvalid"
-              />
-
-              @if (schoolCodeInvalid) {
-                <span class="mt-1 block text-xs text-error">
-                  School code is required
-                </span>
-              } @else {
-                <span
-                  class="mt-1 block text-xs text-base-content/40"
-                >
-                  Your school gave you this code when your account
-                  was created.
-                </span>
-              }
-            </div>
-          }
-
-          <!-- Email -->
-          <div>
-            <label
-              class="label"
-              for="email"
-            >
-              <span class="label-text">
-                Email address
-              </span>
-            </label>
-
-            <input
-              id="email"
-              type="email"
-              formControlName="email"
-              placeholder="you@school.edu"
-              autocomplete="username"
-              class="input input-bordered w-full"
-              [class.input-error]="emailInvalid"
-            />
-
-            @if (emailInvalid) {
-              <span class="mt-1 block text-xs text-error">
-                Valid email is required
-              </span>
-            }
-          </div>
-
-          <!-- Password -->
-          <div>
-            <div class="mb-1 flex items-center justify-between">
-              <label
-                class="label py-0"
-                for="password"
-              >
-                <span class="label-text">
-                  Password
-                </span>
-              </label>
-
-              <a
-                routerLink="/forgot-password"
-                class="text-sm text-primary hover:underline"
-              >
-                Forgot password?
-              </a>
-            </div>
-
-            <div class="relative">
-              <input
-                id="password"
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="password"
-                placeholder="Enter your password"
-                autocomplete="current-password"
-                class="input input-bordered w-full pr-10"
-                [class.input-error]="passwordInvalid"
-              />
-
-              <button
-                type="button"
-                (click)="showPassword.set(!showPassword())"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
-                [attr.aria-label]="
-                  showPassword()
-                    ? 'Hide password'
-                    : 'Show password'
-                "
-              >
-                @if (showPassword()) {
-                  <svg
-                    lucideEyeOff
-                    class="h-4 w-4"
-                  ></svg>
-                } @else {
-                  <svg
-                    lucideEye
-                    class="h-4 w-4"
-                  ></svg>
-                }
-              </button>
-            </div>
-
-            @if (passwordInvalid) {
-              <span class="mt-1 block text-xs text-error">
-                Password is required
-              </span>
-            }
-          </div>
-
-          <!-- Remember me -->
-          @if (!isSuperAdmin) {
-            <div class="flex items-center gap-2">
-              <input
-                id="rememberMe"
-                type="checkbox"
-                class="checkbox checkbox-primary checkbox-sm"
-              />
-
-              <label
-                for="rememberMe"
-                class="cursor-pointer text-sm text-base-content/60"
-              >
-                Remember me for 30 days
-              </label>
-            </div>
-          }
-
-          <!-- Submit -->
-          <button
-            type="submit"
-            class="btn btn-primary w-full"
-            [disabled]="isLoading()"
-          >
-            @if (isLoading()) {
-              <span
-                class="loading loading-spinner loading-sm"
-              ></span>
-
-              Signing in...
-            } @else {
-              Sign in
-            }
-          </button>
-
-          <!-- Sign up -->
-          @if (!isSuperAdmin) {
-            <p
-              class="text-center text-sm text-base-content/60"
-            >
-              Don't have an account?
-
-              <a
-                routerLink="/signup"
-                class="ml-1 font-medium text-primary hover:underline"
-              >
-                Sign up
-              </a>
-            </p>
-          }
-
-        </form>
-      </div>
+      </form>
     </div>
   </div>
 

@@ -22,12 +22,13 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { FlagsModule } from './modules/flags/flags.module';
 import { AiModule } from './modules/ai/ai.module';
 import { HealthModule } from './modules/health/health.module';
+import { SuperAdminModule } from './modules/super-admin/superadmin.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 import { DatabaseModule } from './database/database.module';
 
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
-import { SuperAdminModule } from './modules/super-admin/superadmin.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { SuperAdminModule } from './modules/super-admin/superadmin.module';
     ]),
 
     DatabaseModule,
+    AuditModule,
 
     AuthModule,
     SchoolsModule,

@@ -51,23 +51,39 @@ const throttler_1 = require("@nestjs/throttler");
 const auth_service_1 = require("./auth.service");
 const login_dto_1 = require("./dto/login.dto");
 const super_admin_login_dto_1 = require("./dto/super-admin-login.dto");
+const activate_account_dto_1 = require("./dto/activate-account.dto");
+const change_password_dto_1 = require("./dto/change-password.dto");
 const current_user_decorator_1 = require("../../common/decorators/current-user.decorator");
 const public_decorator_1 = require("../../common/decorators/public.decorator");
 const jwtPayload = __importStar(require("../../common/interfaces/jwt-payload"));
-const activate_account_dto_1 = require("./dto/activate-account.dto");
 let AuthController = class AuthController {
     authService;
     constructor(authService) {
         this.authService = authService;
     }
-    activateAccount(dto) {
-        return this.authService.activateAccount(dto);
+    activateAccount(dto, request) {
+        return this.authService.activateAccount(dto, {
+            ipAddress: request.ip,
+            userAgent: request.get('user-agent'),
+        });
     }
-    login(dto) {
-        return this.authService.login(dto);
+    login(dto, request) {
+        return this.authService.login(dto, {
+            ipAddress: request.ip,
+            userAgent: request.get('user-agent'),
+        });
     }
-    superAdminLogin(dto) {
-        return this.authService.superAdminLogin(dto);
+    superAdminLogin(dto, request) {
+        return this.authService.superAdminLogin(dto, {
+            ipAddress: request.ip,
+            userAgent: request.get('user-agent'),
+        });
+    }
+    changePassword(dto, user, request) {
+        return this.authService.changePassword(dto, user, {
+            ipAddress: request.ip,
+            userAgent: request.get('user-agent'),
+        });
     }
     me(user) {
         return this.authService.getProfile(user);
@@ -79,8 +95,9 @@ __decorate([
     (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60000 } }),
     (0, common_1.Post)('activate'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [activate_account_dto_1.ActivateAccountDto]),
+    __metadata("design:paramtypes", [activate_account_dto_1.ActivateAccountDto, Object]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "activateAccount", null);
 __decorate([
@@ -88,8 +105,9 @@ __decorate([
     (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60000 } }),
     (0, common_1.Post)('login'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [login_dto_1.LoginDto]),
+    __metadata("design:paramtypes", [login_dto_1.LoginDto, Object]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "login", null);
 __decorate([
@@ -97,10 +115,21 @@ __decorate([
     (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60000 } }),
     (0, common_1.Post)('super-admin/login'),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [super_admin_login_dto_1.SuperAdminLoginDto]),
+    __metadata("design:paramtypes", [super_admin_login_dto_1.SuperAdminLoginDto, Object]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "superAdminLogin", null);
+__decorate([
+    (0, throttler_1.Throttle)({ default: { limit: 5, ttl: 60000 } }),
+    (0, common_1.Post)('change-password'),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [change_password_dto_1.ChangePasswordDto, Object, Object]),
+    __metadata("design:returntype", void 0)
+], AuthController.prototype, "changePassword", null);
 __decorate([
     (0, common_1.Get)('me'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),

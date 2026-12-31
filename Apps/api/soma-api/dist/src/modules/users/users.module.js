@@ -11,14 +11,15 @@ const common_1 = require("@nestjs/common");
 const users_service_1 = require("./users.service");
 const users_controller_1 = require("./users.controller");
 const bulk_import_service_1 = require("./bulk-import/bulk-import.service");
-const email_service_1 = require("../notifications/email/email.service");
+const email_module_1 = require("../notifications/email/email.module");
 let UsersModule = class UsersModule {
 };
 exports.UsersModule = UsersModule;
 exports.UsersModule = UsersModule = __decorate([
     (0, common_1.Module)({
+        imports: [email_module_1.EmailModule],
         controllers: [users_controller_1.UsersController],
-        providers: [users_service_1.UsersService, bulk_import_service_1.BulkImportService, email_service_1.EmailService],
+        providers: [users_service_1.UsersService, bulk_import_service_1.BulkImportService],
     })
 ], UsersModule);
 //# sourceMappingURL=users.module.js.map

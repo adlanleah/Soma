@@ -1,1 +1,68 @@
-<p>dashboard works!</p>
+<div class="flex flex-col min-h-screen bg-base-100 text-base-content">
+  <header class="p-6 border-b border-base-300">
+    <h1 class="text-3xl font-bold">School Administration</h1>
+    <p class="text-base-content/70">Manage your school's users, classes, and curriculum</p>
+  </header>
+  
+  <div class="flex-1 space-y-6 p-6">
+    <div class="flex flex-wrap gap-3">
+      <button class="btn btn-primary gap-2" routerLink="/admin/users/add">
+        <svg lucidePlus class="h-4 w-4"></svg>
+        Add User
+      </button>
+      <button class="btn btn-outline gap-2" routerLink="/admin/classes/create">
+        <svg lucideSchool class="h-4 w-4"></svg>
+        Create Class
+      </button>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      @for (stat of stats(); track stat.title) {
+        <div class="card bg-base-200 shadow-xl border border-base-300/50">
+          <div class="card-body p-6 flex-row items-center justify-between">
+            <div>
+              <p class="text-sm text-base-content/60">{{stat.title}}</p>
+              <p class="text-3xl font-bold">{{stat.value}}</p>
+              <p class="mt-1 text-xs text-accent">{{stat.change}}</p>
+            </div>
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl" [ngClass]="stat.bgColor">
+              <svg lucidestat [class]="'h-6 w-6 ' + stat.color"></svg>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="card bg-base-200 border border-base-300/50">
+        <div class="p-6 flex items-center justify-between border-b border-base-300/30">
+          <div>
+            <h2 class="card-title text-lg">Recent Users</h2>
+            <p class="text-sm text-base-content/60">Newly registered accounts</p>
+          </div>
+          <a routerLink="/admin/users" class="btn btn-ghost btn-sm gap-1">
+            View all <svg lucideArrowRight class="h-4 w-4"></svg>
+          </a>
+        </div>
+        <div class="p-6 space-y-4">
+          @for (user of recentUsers(); track user.id) {
+            <div class="flex items-center justify-between rounded-xl border border-base-300 bg-base-100 p-4">
+              <div class="flex items-center gap-4">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
+                  {{user.name.charAt(0)}}
+                </div>
+                <div>
+                  <p class="font-medium">{{user.name}}</p>
+                  <p class="text-sm text-base-content/60">{{user.email}}</p>
+                </div>
+              </div>
+              <div class="badge" [ngClass]="user.role === 'Teacher' ? 'badge-primary' : 'badge-accent'">
+                {{user.role}}
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

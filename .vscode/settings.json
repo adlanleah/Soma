@@ -13,17 +13,25 @@
         "ipynb",
         "KISU",
         "langchain",
+        "lucidestat",
         "mypy",
+        "Nakato",
+        "Namagunga",
+        "Nantume",
         "navbars",
         "nomic",
+        "normalise",
         "numpy",
         "Oakwood",
+        "Okello",
         "pids",
+        "prefersdark",
         "pycache",
         "pydantic",
         "pypdf",
         "pytest",
         "uvicorn",
-        "venv"
+        "venv",
+        "Wordmark"
     ]
 }

@@ -42,6 +42,7 @@ export declare class CohortsService {
                 createdAt: Date;
                 updatedAt: Date;
                 passwordHash: string;
+                tokenVersion: number;
                 role: "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
                 firstName: string;
                 lastName: string;

@@ -21,6 +21,24 @@ export const routes: Routes = [
       import('./features/auth/signup/signup').then((m) => m.Signup),
   },
 
+    // Shared account settings
+  {
+    path: 'account/change-password',
+    canActivate: [
+      roleGuard(
+        'SUPER_ADMIN',
+        'ADMIN',
+        'TEACHER',
+        'STUDENT',
+        'PARENT',
+      ),
+    ],
+    loadComponent: () =>
+      import('./features/auth/change-password/change-password').then(
+        (m) => m.ChangePassword,
+      ),
+  },
+
   // Student paths
   {
     path: 'student',
@@ -103,26 +121,44 @@ export const routes: Routes = [
   },
 
   // Super Admin paths
+{
+  path: 'superadmin',
+  canActivate: [roleGuard('SUPER_ADMIN')],
+  loadComponent: () =>
+    import('./features/superAdmin/super-admin-layout/super-admin-layout').then(
+      (m) => m.SuperAdminLayout,
+    ),
+  children: [
   {
-    path: 'superadmin',
-    canActivate: [roleGuard('SUPER_ADMIN')],
-    children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./features/superAdmin/dashboard/dashboard').then(
-            (m) => m.Dashboard,
-          ),
-      },
-      {
-        path: 'schools/onboard',
-        loadComponent: () =>
-          import(
-            './features/superAdmin/school-onboarding/school-onboarding'
-          ).then((m) => m.SchoolOnboarding),
-      },
-    ],
+    path: '',
+    loadComponent: () =>
+      import('./features/superAdmin/dashboard/dashboard').then(
+        (m) => m.Dashboard,
+      ),
   },
+  {
+    path: 'schools',
+    loadComponent: () =>
+      import('./features/superAdmin/schools/schools').then(
+        (m) => m.Schools,
+      ),
+  },
+  {
+    path: 'schools/onboard',
+    loadComponent: () =>
+      import(
+        './features/superAdmin/school-onboarding/school-onboarding'
+      ).then((m) => m.SchoolOnboarding),
+  },
+  {
+    path: 'schools/:id',
+    loadComponent: () =>
+      import('./features/superAdmin/school-details/school-details').then(
+        (m) => m.SchoolDetails,
+      ),
+  },
+],
+},
 
   // Platform Super Admin sign-in
   {

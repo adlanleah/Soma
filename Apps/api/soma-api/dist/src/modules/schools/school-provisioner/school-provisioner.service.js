@@ -168,14 +168,22 @@ let SchoolProvisionerService = SchoolProvisionerService_1 = class SchoolProvisio
     }
     async getLatestMigrationTarget(tenantUrl) {
         const result = await this.runPrismaCommand(['migration', 'list', '--config', this.getPrismaConfigPath()], tenantUrl);
-        const migrationHashes = [
-            ...result.stdout.matchAll(/^\s*app\s+\S+\s+([a-f0-9]{64})\s+\d+\s*$/gim),
+        const output = `${result.stdout}\n${result.stderr}`.replace(/\u001b\[[0-9;]*m/g, '');
+        const expectedHash = contract_json_1.default.storage.storageHash;
+        const migrationRows = [
+            ...output.matchAll(/\bapp\s+\S+\s+([a-f0-9]{64})(?:\s+([a-f0-9]{64}))?\s+\d+\b/gi),
         ];
-        const latestMigration = migrationHashes[migrationHashes.length - 1];
-        if (!latestMigration) {
-            throw new Error('Could not determine the latest tenant migration target.');
+        const migrationTargets = migrationRows.map((match) => match[2] ?? match[1]);
+        const currentTarget = migrationTargets.find((target) => target.toLowerCase() === expectedHash.toLowerCase());
+        if (!currentTarget) {
+            throw new Error([
+                'Could not verify the current tenant migration target.',
+                `Expected contract hash: ${expectedHash}`,
+                `Migration targets found: ${migrationTargets.join(', ') || 'none'}`,
+                output,
+            ].join('\n'));
         }
-        return latestMigration[1];
+        return currentTarget;
     }
     async initializeNewDatabase(dbName, tenantUrl) {
         this.logger.log(`Initializing new tenant database "${dbName}".`);

@@ -9,19 +9,26 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   LucideBookOpen,
+  LucideClock,
   LucideEye,
   LucideEyeOff,
+  LucideUsers,
 } from '@lucide/angular';
 import { AuthService } from '../../../core/services/auth.service';
+
+type LoginField = 'schoolCode' | 'identifier' | 'password';
 
 @Component({
   selector: 'app-login',
   imports: [
     RouterLink,
     ReactiveFormsModule,
+    LucideBookOpen,
+    LucideClock,
     LucideEye,
-    LucideEyeOff
-],
+    LucideEyeOff,
+    LucideUsers,
+  ],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -30,76 +37,42 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  // Platform Super Admin login
-  readonly isSuperAdmin =
-    this.route.snapshot.data['superAdmin'] === true;
+  /** Platform Super Admin login: no school code, email only. */
+  readonly isSuperAdmin = this.route.snapshot.data['superAdmin'] === true;
 
   readonly sessionExpired =
     this.route.snapshot.queryParamMap.get('expired') === '1';
 
-  // Icons
-  readonly BookOpenIcon = LucideBookOpen;
-  readonly EyeIcon = LucideEye;
-  readonly EyeOffIcon = LucideEyeOff;
+  readonly year = new Date().getFullYear();
 
   // UI state
-  showPassword = signal(false);
-  isLoading = signal(false);
-  errorMessage = signal<string | null>(null);
+  readonly showPassword = signal(false);
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
 
-  // Statistics displayed on the branding panel
-  readonly stats = [
-    { value: '500+', label: 'Schools' },
-    { value: '50K+', label: 'Students' },
-    { value: '10K+', label: 'Lessons Created' },
-  ];
-
-  // Login form
-  loginForm = new FormGroup({
+  /**
+   * School users sign in with an email, a phone number or a student code,
+   * so this is NOT an email field for them. Super Admins use email only.
+   */
+  readonly loginForm = new FormGroup({
     schoolCode: new FormControl(
       '',
       this.isSuperAdmin ? [] : [Validators.required],
     ),
-
-    email: new FormControl('', [
-      Validators.required,
-      Validators.email,
-    ]),
-
-    password: new FormControl('', [
-      Validators.required,
-    ]),
+    identifier: new FormControl(
+      '',
+      this.isSuperAdmin
+        ? [Validators.required, Validators.email]
+        : [Validators.required],
+    ),
+    password: new FormControl('', [Validators.required]),
   });
 
-  // Validation helpers
-  get schoolCodeInvalid(): boolean {
-    const control = this.loginForm.get('schoolCode');
-
-    return !!(
-      control?.invalid &&
-      control?.touched
-    );
+  isInvalid(field: LoginField): boolean {
+    const control = this.loginForm.controls[field];
+    return control.invalid && control.touched;
   }
 
-  get emailInvalid(): boolean {
-    const control = this.loginForm.get('email');
-
-    return !!(
-      control?.invalid &&
-      control?.touched
-    );
-  }
-
-  get passwordInvalid(): boolean {
-    const control = this.loginForm.get('password');
-
-    return !!(
-      control?.invalid &&
-      control?.touched
-    );
-  }
-
-  // Login
   async onSubmit(): Promise<void> {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
@@ -109,40 +82,35 @@ export class Login {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    const {
-      schoolCode,
-      email,
-      password,
-    } = this.loginForm.getRawValue();
+    const { schoolCode, identifier, password } = this.loginForm.getRawValue();
 
     try {
       if (this.isSuperAdmin) {
-        // Super Admin does NOT use a school code.
         await this.auth.superAdminLogin(
-          email!.trim().toLowerCase(),
+          identifier!.trim().toLowerCase(),
           password!,
         );
       } else {
-        // Normal school users must provide a school code.
         await this.auth.login(
           schoolCode!.trim().toUpperCase(),
-          email!.trim().toLowerCase(),
+          this.normaliseIdentifier(identifier!),
           password!,
         );
       }
 
-      // AuthService determines the destination from
-      // the authenticated user's actual backend role.
-      await this.router.navigateByUrl(
-        this.auth.homeRoute(),
-      );
+      // AuthService picks the destination from the real backend role.
+      await this.router.navigateByUrl(this.auth.homeRoute());
     } catch (err: unknown) {
-      this.errorMessage.set(
-        this.toMessage(err),
-      );
+      this.errorMessage.set(this.toMessage(err));
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  /** Emails are lower-case; student codes (PREFIX-XXXX-XXXX) are upper-case. Phones are unaffected. */
+  private normaliseIdentifier(raw: string): string {
+    const value = raw.trim();
+    return value.includes('@') ? value.toLowerCase() : value.toUpperCase();
   }
 
   private toMessage(err: unknown): string {
@@ -152,11 +120,9 @@ export class Login {
       }
 
       if (err.status === 401) {
-        if (this.isSuperAdmin) {
-          return 'The email or password is incorrect. Please check your details and try again.';
-        }
-
-        return "That school code, email or password isn't right. Please check them and try again.";
+        return this.isSuperAdmin
+          ? 'The email or password is incorrect. Please check your details and try again.'
+          : "That school code, sign-in detail or password isn't right. Please check them and try again.";
       }
 
       if (err.status === 0) {

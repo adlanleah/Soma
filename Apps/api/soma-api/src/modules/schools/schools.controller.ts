@@ -2,6 +2,8 @@ import { Body, Controller, Get, Param, Post, Patch } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
+import { UpdateSchoolDto } from './dto/update-school.dto';
+import { UpdateSchoolAdminDto } from './dto/update-school-admin.dto';
 
 @Controller('schools')
 export class SchoolsController {
@@ -17,6 +19,12 @@ export class SchoolsController {
   @Get()
   findAll() {
     return this.schoolsService.findAll();
+  }
+
+  @Roles('SUPER_ADMIN')
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.schoolsService.findOne(id);
   }
 
   @Get('dashboard/summary')
@@ -47,5 +55,27 @@ export class SchoolsController {
   @Roles('SUPER_ADMIN')
   reactivateSchool(@Param('id') id: string) {
     return this.schoolsService.reactivateSchool(id);
+  }
+
+  @Roles('SUPER_ADMIN')
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateSchoolDto) {
+    return this.schoolsService.update(id, dto);
+  }
+
+  @Roles('SUPER_ADMIN')
+  @Patch(':id/admins/:adminId')
+  updateSchoolAdmin(
+    @Param('id') id: string,
+    @Param('adminId') adminId: string,
+    @Body() dto: UpdateSchoolAdminDto,
+  ) {
+    return this.schoolsService.updateSchoolAdmin(id, adminId, dto);
+  }
+
+  @Roles('SUPER_ADMIN')
+  @Get(':id/admins')
+  findSchoolAdmins(@Param('id') id: string) {
+    return this.schoolsService.findSchoolAdmins(id);
   }
 }

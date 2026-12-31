@@ -5,4 +5,5 @@ export interface JwtPayload {
     adminLevel?: 'PRINCIPAL' | 'STAFF' | 'ACADEMIC';
     schoolCode: string;
     dbName: string | null;
+    tokenVersion: number;
 }
