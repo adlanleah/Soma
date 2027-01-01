@@ -5,6 +5,9 @@ import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateSchoolDto } from './dto/update-school.dto';
 import { UpdateSchoolAdminDto } from './dto/update-school-admin.dto';
 import { EmailService } from '../notifications/email/email.service';
+import { RequestAdminEmailChangeDto } from './dto/request-admin-email-change.dto';
+import { VerifyAdminEmailChangeDto } from './dto/verify-admin-email-change.dto';
+import { JwtPayload } from '../../common/interfaces/jwt-payload';
 export declare class SchoolsService {
     private readonly prisma;
     private readonly provisioner;
@@ -210,6 +213,18 @@ export declare class SchoolsService {
             title: string | null;
         }[];
         total: number;
+    }>;
+    requestAdminEmailChange(schoolId: string, adminId: string, dto: RequestAdminEmailChangeDto, actor: JwtPayload): Promise<{
+        message: string;
+        currentEmail: string;
+        newEmail: string;
+        expiresAt: Date;
+    }>;
+    verifyAdminEmailChange(dto: VerifyAdminEmailChangeDto): Promise<{
+        message: string;
+        oldEmail: string;
+        newEmail: string;
+        schoolCode: string;
     }>;
     findByCode(schoolCode: string): Promise<{
         id: string;

@@ -4,6 +4,11 @@ import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateSchoolDto } from './dto/update-school.dto';
 import { UpdateSchoolAdminDto } from './dto/update-school-admin.dto';
+import { RequestAdminEmailChangeDto } from './dto/request-admin-email-change.dto';
+import { Public } from '../../common/decorators/public.decorator';
+import { VerifyAdminEmailChangeDto } from './dto/verify-admin-email-change.dto';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import * as jwtPayload from '../../common/interfaces/jwt-payload';
 
 @Controller('schools')
 export class SchoolsController {
@@ -77,5 +82,22 @@ export class SchoolsController {
   @Get(':id/admins')
   findSchoolAdmins(@Param('id') id: string) {
     return this.schoolsService.findSchoolAdmins(id);
+  }
+
+  @Roles('SUPER_ADMIN')
+  @Post(':id/admins/:adminId/email-change')
+  requestAdminEmailChange(
+    @Param('id') id: string,
+    @Param('adminId') adminId: string,
+    @Body() dto: RequestAdminEmailChangeDto,
+    @CurrentUser() actor: jwtPayload.JwtPayload,
+  ) {
+    return this.schoolsService.requestAdminEmailChange(id, adminId, dto, actor);
+  }
+
+  @Public()
+  @Post('verify-admin-email-change')
+  verifyAdminEmailChange(@Body() dto: VerifyAdminEmailChangeDto) {
+    return this.schoolsService.verifyAdminEmailChange(dto);
   }
 }

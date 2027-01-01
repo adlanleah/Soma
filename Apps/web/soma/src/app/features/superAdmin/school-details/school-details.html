@@ -232,6 +232,7 @@
       </section>
 
       <!-- Principal and database -->
+      <!-- Principal and database -->
       <section class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
         <!-- Principal -->
@@ -309,6 +310,143 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- School administrators -->
+      <section class="space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">School administrators</h2>
+          <p class="mt-1 text-sm text-base-content/50">
+            Manage administrator accounts and request verified email changes.
+          </p>
+        </div>
+
+        @if (emailChangeMessage()) {
+          <div role="alert" class="alert alert-success">
+            <span>{{ emailChangeMessage() }}</span>
+          </div>
+        }
+
+        @if (emailChangeError()) {
+          <div role="alert" class="alert alert-error">
+            <span>{{ emailChangeError() }}</span>
+          </div>
+        }
+
+        @if (adminsLoading()) {
+          <div class="flex items-center justify-center gap-3 rounded-2xl border border-base-300 py-10">
+            <span class="loading loading-spinner loading-md text-primary"></span>
+            <span class="text-sm text-base-content/50">
+              Loading administrators...
+            </span>
+          </div>
+        } @else if (adminsError()) {
+          <div role="alert" class="alert alert-error">
+            <span>{{ adminsError() }}</span>
+            <button
+              type="button"
+              class="btn btn-sm btn-ghost"
+              (click)="loadSchoolAdmins(currentSchool.id)"
+            >
+              Try again
+            </button>
+          </div>
+        } @else if (administrators().length === 0) {
+          <div class="rounded-2xl border border-base-300 p-6 text-center">
+            <p class="text-sm text-base-content/50">
+              No administrator accounts were found.
+            </p>
+          </div>
+        } @else {
+          <div class="space-y-3">
+            @for (admin of administrators(); track admin.id) {
+              <div class="rounded-2xl border border-base-300 bg-base-100 p-5 sm:p-6">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                  <div class="min-w-0">
+                    <h3 class="font-semibold">
+                      {{ admin.firstName }} {{ admin.lastName }}
+                    </h3>
+
+                    <p class="mt-1 break-all text-sm text-base-content/60">
+                      {{ admin.email }}
+                    </p>
+
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                      <span class="badge badge-outline badge-sm">
+                        {{ admin.title || admin.adminLevel }}
+                      </span>
+
+                      <span
+                        class="badge badge-sm"
+                        [class.badge-success]="admin.status.toLowerCase() === 'active'"
+                        [class.badge-warning]="admin.status.toLowerCase() !== 'active'"
+                      >
+                        {{ admin.status }}
+                      </span>
+                    </div>
+                  </div>
+
+                  @if (emailChangeAdminId() !== admin.id) {
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      (click)="startEmailChange(admin)"
+                    >
+                      Change email
+                    </button>
+                  }
+                </div>
+
+                @if (emailChangeAdminId() === admin.id) {
+                  <div class="mt-5 space-y-3 border-t border-base-300 pt-5">
+                    <label class="form-control w-full">
+                      <span class="label-text mb-2 text-sm font-medium">
+                        New email address
+                      </span>
+
+                      <input
+                        type="email"
+                        class="input input-bordered w-full"
+                        placeholder="admin@example.com"
+                        [value]="newAdminEmail()"
+                        (input)="newAdminEmail.set($any($event.target).value)"
+                      />
+                    </label>
+
+                    <p class="text-xs text-base-content/50">
+                      A verification link will be requested for this address.
+                      The administrator's current email remains unchanged until
+                      verification succeeds.
+                    </p>
+
+                    <div class="flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="cancelEmailChange()"
+                        [disabled]="emailChangeLoading()"
+                      >
+                        Cancel
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        (click)="requestAdminEmailChange(admin.id)"
+                        [disabled]="emailChangeLoading() || !newAdminEmail().trim()"
+                      >
+                        @if (emailChangeLoading()) {
+                          <span class="loading loading-spinner loading-xs"></span>
+                        }
+                        Request verification
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
       </section>
     }
 

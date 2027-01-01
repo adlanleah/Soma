@@ -94,7 +94,6 @@ async function main() {
       WHERE status = 'ACTIVE'
         AND tenancy_mode = 'DATABASE'
         AND db_name IS NOT NULL
-        AND school_code <> 'KISU-2712'
       ORDER BY name ASC
     `);
 

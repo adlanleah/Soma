@@ -2,6 +2,9 @@ import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateSchoolDto } from './dto/update-school.dto';
 import { UpdateSchoolAdminDto } from './dto/update-school-admin.dto';
+import { RequestAdminEmailChangeDto } from './dto/request-admin-email-change.dto';
+import { VerifyAdminEmailChangeDto } from './dto/verify-admin-email-change.dto';
+import * as jwtPayload from '../../common/interfaces/jwt-payload';
 export declare class SchoolsController {
     private readonly schoolsService;
     constructor(schoolsService: SchoolsService);
@@ -209,5 +212,17 @@ export declare class SchoolsController {
             title: string | null;
         }[];
         total: number;
+    }>;
+    requestAdminEmailChange(id: string, adminId: string, dto: RequestAdminEmailChangeDto, actor: jwtPayload.JwtPayload): Promise<{
+        message: string;
+        currentEmail: string;
+        newEmail: string;
+        expiresAt: Date;
+    }>;
+    verifyAdminEmailChange(dto: VerifyAdminEmailChangeDto): Promise<{
+        message: string;
+        oldEmail: string;
+        newEmail: string;
+        schoolCode: string;
     }>;
 }

@@ -41,6 +41,24 @@ interface PrincipalData {
   title: string | null;
 }
 
+interface SchoolAdmin {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  status: string;
+  adminLevel: string;
+  title: string | null;
+}
+
+interface SchoolAdminsResponse {
+  schoolId: string;
+  schoolName: string;
+  schoolCode: string;
+  administrators: SchoolAdmin[];
+  total: number;
+}
+
 interface UserCounts {
   students: number;
   teachers: number;
@@ -79,6 +97,16 @@ export class SchoolDetails implements OnInit {
   // State
   readonly school = signal<SchoolDetailsData | null>(null);
   readonly principal = signal<PrincipalData | null>(null);
+  readonly administrators = signal<SchoolAdmin[]>([]);
+  readonly adminsLoading = signal(false);
+  readonly adminsError = signal('');
+
+  // Administrator email change
+  readonly emailChangeAdminId = signal<string | null>(null);
+  readonly newAdminEmail = signal('');
+  readonly emailChangeLoading = signal(false);
+  readonly emailChangeMessage = signal('');
+  readonly emailChangeError = signal('');
   readonly principalIssue = signal<string | null>(null);
   readonly tenantAvailable = signal(false);
   readonly userCounts = signal<UserCounts | null>(null);
@@ -119,6 +147,7 @@ export class SchoolDetails implements OnInit {
           this.school.set(response.school);
           this.principal.set(response.principal);
           this.principalIssue.set(response.principalIssue);
+          this.loadSchoolAdmins(response.school.id);
           this.tenantAvailable.set(
             response.tenantDatabase.available,
           );
@@ -134,6 +163,78 @@ export class SchoolDetails implements OnInit {
         },
       });
   }
+
+  loadSchoolAdmins(schoolId: string): void {
+  this.adminsLoading.set(true);
+  this.adminsError.set('');
+
+  this.http
+    .get<SchoolAdminsResponse>(
+      `${this.apiUrl}/schools/${schoolId}/admins`,
+    )
+    .subscribe({
+      next: response => {
+        this.administrators.set(response.administrators);
+        this.adminsLoading.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        console.error('School administrators retrieval failed:', error);
+
+        this.adminsError.set(
+          this.describeError(error),
+        );
+        this.adminsLoading.set(false);
+      },
+    });
+}
+
+startEmailChange(admin: SchoolAdmin): void {
+  this.emailChangeAdminId.set(admin.id);
+  this.newAdminEmail.set(admin.email);
+  this.emailChangeMessage.set('');
+  this.emailChangeError.set('');
+}
+
+cancelEmailChange(): void {
+  this.emailChangeAdminId.set(null);
+  this.newAdminEmail.set('');
+  this.emailChangeMessage.set('');
+  this.emailChangeError.set('');
+}
+
+requestAdminEmailChange(adminId: string): void {
+  const school = this.school();
+  const newEmail = this.newAdminEmail().trim().toLowerCase();
+
+  if (!school || !newEmail) {
+    this.emailChangeError.set('Please enter a valid email address.');
+    return;
+  }
+
+  this.emailChangeLoading.set(true);
+  this.emailChangeError.set('');
+  this.emailChangeMessage.set('');
+
+  this.http
+    .post(
+      `${this.apiUrl}/schools/${school.id}/admins/${adminId}/email-change`,
+      { newEmail },
+    )
+    .subscribe({
+      next: () => {
+        this.emailChangeMessage.set(
+          `Verification has been requested for ${newEmail}.`,
+        );
+        this.emailChangeLoading.set(false);
+        this.emailChangeAdminId.set(null);
+        this.newAdminEmail.set('');
+      },
+      error: (error: HttpErrorResponse) => {
+        this.emailChangeError.set(this.describeError(error));
+        this.emailChangeLoading.set(false);
+      },
+    });
+}
 
   // Navigation
   goBack(): void {

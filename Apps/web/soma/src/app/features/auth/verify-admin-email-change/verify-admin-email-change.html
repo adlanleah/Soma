@@ -1,0 +1,70 @@
+<div class="min-h-screen bg-base-200 flex items-center justify-center px-4 py-10">
+  <div class="card bg-base-100 shadow-xl w-full max-w-md">
+    <div class="card-body items-center text-center py-10">
+
+      @if (loading()) {
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+
+        <h1 class="text-xl font-bold mt-4">
+          Verifying your email
+        </h1>
+
+        <p class="text-base-content/60">
+          Please wait while we confirm your new email address.
+        </p>
+      } @else {
+        @if (success()) {
+          <div class="w-16 h-16 rounded-full bg-success/10 text-success flex items-center justify-center">
+            <span class="text-3xl">✓</span>
+          </div>
+
+          <h1 class="text-2xl font-bold mt-4">
+            Email updated successfully
+          </h1>
+
+          <p class="text-base-content/70">
+            {{ message() }}
+          </p>
+
+          <div class="w-full rounded-xl bg-base-200 p-4 mt-4 text-left space-y-3">
+            <div>
+              <p class="text-xs text-base-content/50">Previous email</p>
+              <p class="font-medium break-all">{{ oldEmail() }}</p>
+            </div>
+
+            <div>
+              <p class="text-xs text-base-content/50">New email</p>
+              <p class="font-medium break-all">{{ newEmail() }}</p>
+            </div>
+          </div>
+
+          <p class="text-sm text-base-content/60 mt-3">
+            Your administrator account now uses the new email address.
+            Please sign in again.
+          </p>
+        } @else {
+          <div class="w-16 h-16 rounded-full bg-error/10 text-error flex items-center justify-center">
+            <span class="text-3xl">!</span>
+          </div>
+
+          <h1 class="text-2xl font-bold mt-4">
+            Verification unsuccessful
+          </h1>
+
+          <p class="text-base-content/70">
+            {{ message() }}
+          </p>
+        }
+
+        <button
+          type="button"
+          class="btn btn-primary w-full mt-6"
+          (click)="goToLogin()"
+        >
+          Go to login
+        </button>
+      }
+
+    </div>
+  </div>
+</div>

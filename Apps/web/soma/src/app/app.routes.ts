@@ -21,6 +21,14 @@ export const routes: Routes = [
       import('./features/auth/signup/signup').then((m) => m.Signup),
   },
 
+  {
+  path: 'verify-admin-email-change',
+  loadComponent: () =>
+    import(
+      './features/auth/verify-admin-email-change/verify-admin-email-change'
+    ).then((m) => m.VerifyAdminEmailChange),
+},
+
     // Shared account settings
   {
     path: 'account/change-password',

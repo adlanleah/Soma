@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'302dae7eb40eb8027329383778db89c11b925fc26233d21201bcd667e2275d1c'>;
+  StorageHashBase<'c17fd7e0832f663679d20a2c56e924e19ad66645e93bd64ed62f66543c883b1b'>;
 export type ExecutionHash =
-  ExecutionHashBase<'fcef0a4e1b8007d850a2f0a1449ed0edcd0e3a83d1866ad48f5d0ff58d693c9d'>;
+  ExecutionHashBase<'884517c9880f64ab5e25cc2dfb55a94fadfc2f037492fe0c33812a0f2c03b3ba'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -336,6 +336,17 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_AdminEmailChange = {
+    createdAt: FieldOutputTypes['public']['AdminEmailChange']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['AdminEmailChange']['expiresAt'];
+    id: FieldOutputTypes['public']['AdminEmailChange']['id'];
+    newEmail: FieldOutputTypes['public']['AdminEmailChange']['newEmail'];
+    tokenHash: FieldOutputTypes['public']['AdminEmailChange']['tokenHash'];
+    usedAt: FieldOutputTypes['public']['AdminEmailChange']['usedAt'];
+    userId: FieldOutputTypes['public']['AdminEmailChange']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_AdminProfile = {
     adminLevel: FieldOutputTypes['public']['AdminProfile']['adminLevel'];
     createdAt: FieldOutputTypes['public']['AdminProfile']['createdAt'];
@@ -413,12 +424,18 @@ export namespace Models {
     tokenVersion: FieldOutputTypes['public']['User']['tokenVersion'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     adminProfile: public_AdminProfile | null;
+    emailChanges: public_AdminEmailChange[];
     invitations: public_UserInvitation[];
     parentLinks: public_ParentStudentLink[];
     studentProfile: public_StudentProfile | null;
     teacherProfile: public_TeacherProfile | null;
     readonly [RelationKeys]?:
-      'adminProfile' | 'invitations' | 'parentLinks' | 'studentProfile' | 'teacherProfile';
+      | 'adminProfile'
+      | 'emailChanges'
+      | 'invitations'
+      | 'parentLinks'
+      | 'studentProfile'
+      | 'teacherProfile';
   };
   export type public_UserInvitation = {
     createdAt: FieldOutputTypes['public']['UserInvitation']['createdAt'];
@@ -434,6 +451,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    AdminEmailChange: Models.public_AdminEmailChange;
     AdminProfile: Models.public_AdminProfile;
     AuditLog: Models.public_AuditLog;
     Cohort: Models.public_Cohort;
@@ -464,6 +482,84 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly admin_email_changes: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamp';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expires_at: {
+                  readonly dataType: 'pg/timestamp';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly new_email: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly token_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly used_at: {
+                  readonly dataType: 'pg/timestamp';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'admin_email_changes_token_hash_key';
+                  readonly columns: readonly ['token_hash'];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'admin_email_changes_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'admin_email_changes';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly admin_profiles: {
               columns: {
                 readonly admin_level: {
@@ -1040,6 +1136,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly admin_email_changes: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AdminEmailChange';
+    };
     readonly admin_profiles: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AdminProfile';
@@ -1069,6 +1169,74 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly AdminEmailChange: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly newEmail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly usedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'admin_email_changes';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly expiresAt: { readonly column: 'expires_at' };
+                readonly id: { readonly column: 'id' };
+                readonly newEmail: { readonly column: 'new_email' };
+                readonly tokenHash: { readonly column: 'token_hash' };
+                readonly usedAt: { readonly column: 'used_at' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
           readonly AdminProfile: {
             readonly fields: {
               readonly adminLevel: {
@@ -1506,6 +1674,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly emailChanges: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AdminEmailChange';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly invitations: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1664,6 +1843,26 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'admin_email_changes';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'admin_email_changes';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';

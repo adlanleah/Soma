@@ -758,6 +758,202 @@ let SchoolsService = SchoolsService_1 = class SchoolsService {
             total: administrators.length,
         };
     }
+    async requestAdminEmailChange(schoolId, adminId, dto, actor) {
+        const school = await this.masterPrisma.db.orm.public.School.whereUnique({
+            id: schoolId,
+        }).first();
+        if (!school) {
+            throw new common_1.NotFoundException('School not found.');
+        }
+        if (!school.dbName) {
+            throw new common_1.ServiceUnavailableException('The school database is not configured.');
+        }
+        const tenant = await this.tenantConnection.getClient({
+            dbName: school.dbName,
+        });
+        const user = await tenant.orm.public.User.whereUnique({
+            id: adminId,
+        }).first();
+        if (!user || user.role !== 'ADMIN') {
+            throw new common_1.NotFoundException('School administrator not found.');
+        }
+        const profile = await tenant.orm.public.AdminProfile.where({
+            userId: adminId,
+        }).first();
+        if (!profile) {
+            throw new common_1.ConflictException('Administrator profile is missing. Manual review is required.');
+        }
+        const newEmail = dto.newEmail.trim().toLowerCase();
+        if (newEmail === user.email.toLowerCase()) {
+            throw new common_1.BadRequestException('The new email is already assigned to this administrator.');
+        }
+        const existingUser = await tenant.orm.public.User.where({
+            email: newEmail,
+        }).first();
+        if (existingUser) {
+            throw new common_1.ConflictException('This email address is already in use by another school account.');
+        }
+        const token = (0, crypto_1.randomBytes)(32).toString('hex');
+        const tokenHash = (0, crypto_1.createHash)('sha256').update(token).digest('hex');
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+        await tenant.transaction(async (tx) => {
+            await tx.orm.public.AdminEmailChange.where({
+                userId: adminId,
+                usedAt: null,
+            }).updateAll({
+                usedAt: now,
+            });
+            console.log('[EMAIL CHANGE REQUEST]', {
+                adminId,
+                userId: user.id,
+                schoolCode: school.schoolCode,
+            });
+            await tx.orm.public.AdminEmailChange.create({
+                userId: adminId,
+                newEmail,
+                tokenHash,
+                expiresAt,
+            });
+        });
+        const frontendUrl = (process.env.FRONTEND_URL ?? 'http://localhost:4200').replace(/\/+$/, '');
+        const verificationUrl = new URL('/verify-admin-email-change', `${frontendUrl}/`);
+        verificationUrl.searchParams.set('schoolCode', school.schoolCode);
+        verificationUrl.searchParams.set('token', token);
+        await this.emailService.sendAdminEmailChangeVerification({
+            toEmail: newEmail,
+            firstName: user.firstName,
+            schoolName: school.name,
+            schoolCode: school.schoolCode,
+            verificationUrl: verificationUrl.toString(),
+            expiresAt,
+        });
+        await this.prisma.db.orm.public.AuditLog.create({
+            actorId: actor.sub,
+            actorEmail: actor.email,
+            actorRole: actor.role,
+            schoolCode: school.schoolCode,
+            action: 'ADMIN_EMAIL_CHANGE_REQUESTED',
+            resource: 'ADMIN',
+            resourceId: adminId,
+            metadata: {
+                oldEmail: user.email,
+                newEmail,
+            },
+        });
+        this.logger.log(`Admin email change verification requested for ${school.schoolCode}: ${user.email} -> ${newEmail}`);
+        return {
+            message: 'Email change verification has been requested.',
+            currentEmail: user.email,
+            newEmail,
+            expiresAt,
+        };
+    }
+    async verifyAdminEmailChange(dto) {
+        const schoolCode = dto.schoolCode.trim().toUpperCase();
+        const tokenHash = (0, crypto_1.createHash)('sha256').update(dto.token).digest('hex');
+        const school = await this.masterPrisma.db.orm.public.School.where({
+            schoolCode,
+        }).first();
+        if (!school || school.status !== 'ACTIVE' || !school.dbName) {
+            throw new common_1.NotFoundException('Invalid verification request.');
+        }
+        const tenant = await this.tenantConnection.getClient({
+            dbName: school.dbName,
+        });
+        const emailChange = await tenant.orm.public.AdminEmailChange.where({
+            tokenHash,
+        }).first();
+        if (!emailChange || emailChange.usedAt) {
+            throw new common_1.BadRequestException('This verification link is invalid or has already been used.');
+        }
+        const now = new Date();
+        if (emailChange.expiresAt.getTime() <= now.getTime()) {
+            throw new common_1.BadRequestException('This verification link has expired. Request a new one.');
+        }
+        console.log('[EMAIL CHANGE VERIFY]', {
+            emailChangeUserId: emailChange.userId,
+            schoolCode: school.schoolCode,
+        });
+        const user = await tenant.orm.public.User.where({
+            id: emailChange.userId,
+        }).first();
+        this.logger.log(`Email verification account lookup: ${JSON.stringify({
+            schoolCode: school.schoolCode,
+            userId: emailChange.userId,
+            userFound: !!user,
+            role: user?.role ?? null,
+            status: user?.status ?? null,
+        })}`);
+        if (!user ||
+            user.role !== 'ADMIN' ||
+            String(user.status).toLowerCase() !== 'active') {
+            throw new common_1.NotFoundException('The administrator account is no longer available.');
+        }
+        const profile = await tenant.orm.public.AdminProfile.where({
+            userId: user.id,
+        }).first();
+        if (!profile) {
+            throw new common_1.ConflictException('Administrator profile is missing. Manual review is required.');
+        }
+        const existingUser = await tenant.orm.public.User.where({
+            email: emailChange.newEmail,
+        }).first();
+        if (existingUser && existingUser.id !== user.id) {
+            throw new common_1.ConflictException('This email address is already in use.');
+        }
+        const oldEmail = user.email;
+        const newEmail = emailChange.newEmail;
+        await tenant.transaction(async (tx) => {
+            const updatedUser = await tx.orm.public.User.where({
+                id: user.id,
+            }).update({
+                email: newEmail,
+                tokenVersion: user.tokenVersion + 1,
+            });
+            if (!updatedUser) {
+                throw new common_1.NotFoundException('Administrator account could not be updated.');
+            }
+            await tx.orm.public.AdminEmailChange.where({
+                userId: user.id,
+                usedAt: null,
+            }).updateAll({
+                usedAt: now,
+            });
+        });
+        if (profile.adminLevel === 'PRINCIPAL') {
+            const updatedSchool = await this.masterPrisma.db.orm.public.School.where({
+                id: school.id,
+            }).update({
+                adminEmail: newEmail,
+            });
+            if (!updatedSchool) {
+                this.logger.error(`CRITICAL: Tenant email changed to ${newEmail}, but master school email synchronization failed for ${school.schoolCode}.`);
+                throw new common_1.ServiceUnavailableException('The email was verified, but school contact synchronization requires administrative attention.');
+            }
+        }
+        await this.prisma.db.orm.public.AuditLog.create({
+            actorId: 'SYSTEM',
+            actorEmail: 'system@soma.local',
+            actorRole: 'SYSTEM',
+            schoolCode: school.schoolCode,
+            action: 'ADMIN_EMAIL_CHANGED',
+            resource: 'ADMIN',
+            resourceId: user.id,
+            metadata: {
+                oldEmail,
+                newEmail,
+                verifiedVia: 'email-link',
+            },
+        });
+        this.logger.log(`Administrator email changed for ${school.schoolCode}: ${oldEmail} -> ${newEmail}`);
+        return {
+            message: 'Administrator email verified and updated successfully.',
+            oldEmail,
+            newEmail,
+            schoolCode: school.schoolCode,
+        };
+    }
     async findByCode(schoolCode) {
         return this.masterPrisma.db.orm.public.School.where({
             schoolCode: schoolCode.trim().toUpperCase(),

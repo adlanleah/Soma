@@ -16,6 +16,18 @@ let EmailService = EmailService_1 = class EmailService {
             `to ${payload.schoolName}. School code: ${payload.schoolCode}. Temp password: ${payload.tempPassword}`);
         await Promise.resolve();
     }
+    async sendAdminEmailChangeVerification(payload) {
+        this.logger.log([
+            '[DEV EMAIL] ADMIN EMAIL CHANGE VERIFICATION',
+            `To: ${payload.toEmail}`,
+            `Administrator: ${payload.firstName}`,
+            `School: ${payload.schoolName}`,
+            `School code: ${payload.schoolCode}`,
+            `Verification URL: ${payload.verificationUrl}`,
+            `Expires at: ${payload.expiresAt.toISOString()}`,
+        ].join('\n'));
+        await Promise.resolve();
+    }
 };
 exports.EmailService = EmailService;
 exports.EmailService = EmailService = EmailService_1 = __decorate([
